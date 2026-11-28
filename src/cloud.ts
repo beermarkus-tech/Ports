@@ -156,7 +156,29 @@ export async function findOrCreateGist(cfg: CloudConfig, f: Fetch = fetch): Prom
 }
 
 export async function readBundle(cfg: CloudConfig, f: Fetch = fetch): Promise<CloudBundle | null> {
-  const gist = await gh<Gist>(cfg, `/gists/${cfg.gistId}`, {}, f);
+  return parseBundle(await gh<Gist>(cfg, `/gists/${cfg.gistId}`, {}, f), f);
+}
+
+interface GistCommit { version: string; committed_at: string }
+export interface Revision { version: string; at: number }
+
+/** The saves gist's earlier versions, newest first: GitHub keeps every one. */
+export async function listRevisions(cfg: CloudConfig, f: Fetch = fetch, pages = 10): Promise<Revision[]> {
+  const out: Revision[] = [];
+  for (let page = 1; page <= pages; page++) {
+    const list = await gh<GistCommit[]>(cfg, `/gists/${cfg.gistId}/commits?per_page=100&page=${page}`, {}, f);
+    out.push(...list.map((c) => ({ version: c.version, at: Date.parse(c.committed_at) })));
+    if (list.length < 100) break;
+  }
+  return out;
+}
+
+/** The saves as they were in an earlier version of the gist. */
+export async function readRevision(cfg: CloudConfig, version: string, f: Fetch = fetch): Promise<CloudBundle | null> {
+  return parseBundle(await gh<Gist>(cfg, `/gists/${cfg.gistId}/${encodeURIComponent(version)}`, {}, f), f);
+}
+
+async function parseBundle(gist: Gist, f: Fetch): Promise<CloudBundle | null> {
   const file = gist.files[CLOUD_FILE];
   if (!file) return null;
   let text = file.content ?? '';

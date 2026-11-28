@@ -1077,3 +1077,10 @@ details.fold[open] > summary::before { content: '▾ '; }
 .br-calc { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; }
 .flood-line { display: block; color: var(--bad); font-size: 12.5px; font-style: italic; margin: 4px 0; }
 .flood-line .btn { font-style: normal; margin-left: 6px; }
+
+/* Cloud history: earlier versions of the saves gist (build 94). */
+.hist-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; max-height: 55vh; overflow-y: auto; margin: 10px 0; }
+.hist-row { text-align: left; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
+.hist-row:hover { border-color: var(--accent-2); }
+.hist-games { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 8px; }
+.hist-game { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; flex-wrap: wrap; }

@@ -10,7 +10,7 @@ import {
   shipsNeedingDecision, takeReport, typeOf, unloadContract, jettisonClaim, jettisonContract, jettisonGoods, voyageProgress, waitInPort, type VoyagePlan,
 } from './sim/game';
 import {
-  clearSave, createSlot, deleteSlot, removeSlotByUid, listSlots, loadGame, loadSlot, renameSlot, saveGame, setActiveSlot, activeSlot, type SlotInfo,
+  clearSave, createSlot, importSlot, newUid, deleteSlot, removeSlotByUid, listSlots, loadGame, loadSlot, renameSlot, saveGame, setActiveSlot, activeSlot, type SlotInfo,
 } from './sim/save';
 import {
   SHIP_TUNING, consumptionFactor, effectiveSpeed, exportsFor, fleetValue, legTrade, maxLoan, netWorth, quotePurchase, saleValue,
@@ -22,7 +22,7 @@ import { currentChapter, guideChapters, updateGuide, type GuideChapter } from '.
 import { BUILDINGS, SETTLEMENT_TUNING, SITES, STAGE_NAMES, bringList, sawmillResting, stageGoals, storeGoods, warehouseRoom, warehoused, workshopsResting, buildDays, cannotBuild, count as bcount, eats, foodDays, grows, housing, nextStageNeeds, siteOf, roomFor, storeRoom, stored, willing, yardStored, fish, STAGES, dues, jobs, making as makingNow, products, staffed } from './sim/settlement';
 import { compactMoney, currency, days, esc, gameDate, money, setEraFormat, startYear, tons } from './ui/format';
 import { mapIconPath, shipFamily, shipSideView } from './ui/art';
-import { applyCheck, changedSinceSync, checkCloud, clearConfig, CloudError, defaultDeviceName, findOrCreateGist, loadConfig, saveConfig, type Check, type CloudGame, type SyncedSlot } from './cloud';
+import { applyCheck, changedSinceSync, checkCloud, clearConfig, CloudError, defaultDeviceName, findOrCreateGist, listRevisions, loadConfig, readRevision, saveConfig, unpack, type Check, type CloudGame, type SyncedSlot } from './cloud';
 import { CLASS_LABEL, goodIcon } from './ui/goods-icons';
 import { GlMapView as MapView } from './ui/map-gl';
 import { type LonLat, type PortMarker, type ShipMarker, type WeatherCell } from './ui/map';
@@ -460,8 +460,74 @@ class App {
       <p class="sub">This device: <b>${esc(cfg.device)}</b> · last synced ${esc(when)}${cfg.gistId ? ` · gist ${esc(cfg.gistId.slice(0, 8))}…` : ''}</p>
       ${cfg.lastError ? `<p class="cloud-error">${esc(cfg.lastError)}</p>` : ''}
       <div class="btn-row"><button class="btn small primary" data-action="cloud-sync">Sync now</button>
+        ${cfg.gistId ? '<button class="btn small" data-action="cloud-history" title="Your cloud saves as they were earlier: restore a game from then">Earlier versions…</button>' : ''}
         <button class="btn small ghost" data-action="cloud-off">Turn off on this device</button></div>
     </section>`;
+  }
+
+  // ------------------------------------------------------------ cloud history
+
+  private historyModal(html: string): void {
+    $('#modal').classList.add('wide');
+    $('#modal-body').dataset.kind = 'history';
+    $('#modal-body').innerHTML = `${html}<div class="btn-row"><button class="btn small" data-action="games">Back to your games</button></div>`;
+    $('#modal').hidden = false;
+  }
+
+  /** The cloud saves' earlier versions, one per ten minutes (GitHub keeps every one). */
+  private async showHistory(): Promise<void> {
+    const cfg = loadConfig();
+    if (!cfg?.gistId) return;
+    this.historyModal('<h2>☁ Earlier versions</h2><p class="sub">Asking GitHub…</p>');
+    try {
+      const revs = await listRevisions(cfg);
+      const seen = new Set<number>();
+      const shown = revs.filter((r) => { const k = Math.floor(r.at / 600_000); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 200);
+      this.historyModal(`<h2>☁ Earlier versions</h2>
+        <p class="sub">Your cloud saves as they were. Pick a time before things went wrong: restoring adds the game as a copy and changes nothing else.</p>
+        <div class="hist-list">${shown.map((r) => `<button class="hist-row" data-action="cloud-rev" data-version="${esc(r.version)}">${esc(new Date(r.at).toLocaleString())}</button>`).join('') || '<p class="sub">No earlier versions.</p>'}</div>`);
+    } catch (e) {
+      this.historyModal(`<h2>☁ Earlier versions</h2><p class="cloud-error">${esc(e instanceof CloudError ? e.message : 'Could not read the history.')}</p>`);
+    }
+  }
+
+  /** The games in one earlier version, each with a Restore button. */
+  private async showRevision(version: string): Promise<void> {
+    const cfg = loadConfig();
+    if (!cfg?.gistId) return;
+    this.historyModal('<h2>☁ Earlier version</h2><p class="sub">Asking GitHub…</p>');
+    try {
+      const b = await readRevision(cfg, version);
+      const games = b?.games ?? [];
+      const rows = games.map((x) => {
+        const i = x.info;
+        return `<li class="hist-game"><div><strong>${esc(i.name)}</strong> <span class="sub">${i.era === 'sail' ? `1650${i.house === 'chinese' ? ' · Chinese house' : ' · Dutch house'}` : 'modern'}</span>
+          <div class="sub">day ${Math.floor(i.day)} · ${i.ships} ship${i.ships === 1 ? '' : 's'} · worth ${compactMoney(i.worth)} · saved ${esc(new Date(x.savedAt).toLocaleString())} on ${esc(x.savedBy)}</div></div>
+          <button class="btn small primary" data-action="cloud-restore" data-version="${esc(version)}" data-uid="${esc(i.uid)}">Restore a copy</button></li>`;
+      }).join('');
+      this.historyModal(`<h2>☁ ${esc(new Date(b?.updatedAt ?? 0).toLocaleString())}</h2>
+        <ul class="hist-games">${rows || '<li class="sub">No games in this version.</li>'}</ul>
+        <div class="btn-row"><button class="btn small" data-action="cloud-history">Other times</button></div>`);
+    } catch (e) {
+      this.historyModal(`<h2>☁ Earlier version</h2><p class="cloud-error">${esc(e instanceof CloudError ? e.message : 'Could not read that version.')}</p>`);
+    }
+  }
+
+  /** Restore a game from an earlier version as a new game on this device, and open it. */
+  private async restoreFrom(version: string, uid: string): Promise<void> {
+    const cfg = loadConfig();
+    if (!cfg?.gistId) return;
+    try {
+      const b = await readRevision(cfg, version);
+      const game = b?.games.find((x) => x.info.uid === uid);
+      if (!game) { this.toast('That game is not in this version.', 'bad'); return; }
+      const json = await unpack(game.data);
+      const id = importSlot({ ...game.info, uid: newUid(), name: `${game.info.name} (restored)`, lastPlayed: Date.now() }, json);
+      $('#modal').hidden = true;
+      this.switchTo(id);
+    } catch (e) {
+      this.toast(e instanceof CloudError ? e.message : 'Could not restore that game.', 'bad');
+    }
   }
 
   private ship(): ShipState {
@@ -860,6 +926,9 @@ class App {
       case 'guide': this.showGuide(); return;
       case 'cloud-connect': void this.cloudConnect(); return;
       case 'cloud-sync': void this.cloudSync('manual'); return;
+      case 'cloud-history': void this.showHistory(); return;
+      case 'cloud-rev': void this.showRevision(data.version!); return;
+      case 'cloud-restore': void this.restoreFrom(data.version!, data.uid!); return;
       case 'cloud-off':
         if (!confirm('Stop syncing on this device? Your games stay here and in the cloud.')) return;
         clearConfig();

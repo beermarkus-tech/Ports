@@ -59,7 +59,7 @@ function summary(g: GameState): Pick<SlotInfo, 'day' | 'ships' | 'worth'> {
   return { day: g.day, ships: g.fleet.length, worth: Math.round(netWorth(g, getWorld())) };
 }
 
-function newUid(): string {
+export function newUid(): string {
   const r = globalThis.crypto?.randomUUID?.();
   return r ?? `g${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 }

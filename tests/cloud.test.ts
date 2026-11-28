@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { applyCheck, changedSinceSync, checkCloud, CloudError, CLOUD_DESCRIPTION, CLOUD_FILE, type CloudConfig, pack, unpack } from '../src/cloud';
+import { applyCheck, changedSinceSync, checkCloud, CloudError, CLOUD_DESCRIPTION, CLOUD_FILE, type CloudConfig, listRevisions, pack, readRevision, unpack } from '../src/cloud';
 import { advance, newGame } from '../src/sim/game';
-import { activeSlot, createSlot, deleteSlot, listSlots, loadSlot, saveGame, setActiveSlot } from '../src/sim/save';
+import { activeSlot, clearSave, createSlot, deleteSlot, listSlots, loadSlot, saveGame, setActiveSlot } from '../src/sim/save';
 
 /** A Storage kept in memory: one per "device". */
 function memoryStorage(): Storage {
@@ -19,6 +19,13 @@ function memoryStorage(): Storage {
 /** A tiny stand-in for the GitHub gists API, shared by the devices. */
 function fakeGitHub(token = 'tok') {
   const gists = new Map<string, { id: string; description: string; files: Record<string, { content: string }> }>();
+  // GitHub keeps every version of a gist: newest first.
+  const history = new Map<string, { version: string; committed_at: string; files: Record<string, { content: string }> }[]>();
+  const remember = (id: string) => {
+    const list = history.get(id) ?? [];
+    list.unshift({ version: `v${list.length + 1}`, committed_at: new Date(Date.now() + list.length * 60_000).toISOString(), files: structuredClone(gists.get(id)!.files) });
+    history.set(id, list);
+  };
   let n = 0;
   const calls: string[] = [];
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -33,6 +40,7 @@ function fakeGitHub(token = 'tok') {
       const body = JSON.parse(String(init!.body));
       const id = `g${++n}`;
       gists.set(id, { id, description: body.description, files: body.files });
+      remember(id);
       return json(gists.get(id), 201);
     }
     const m = /^\/gists\/(\w+)$/.exec(url.pathname);
@@ -41,8 +49,18 @@ function fakeGitHub(token = 'tok') {
       if (method === 'PATCH') {
         const body = JSON.parse(String(init!.body));
         g.files = { ...g.files, ...body.files };
+        remember(m[1]);
       }
       return json(g);
+    }
+    if (/^\/gists\/\w+\/commits$/.test(url.pathname)) {
+      const id = url.pathname.split('/')[2];
+      return json((history.get(id) ?? []).map(({ version, committed_at }) => ({ version, committed_at })));
+    }
+    const v = /^\/gists\/(\w+)\/(\w+)$/.exec(url.pathname);
+    if (v && history.has(v[1])) {
+      const rev = history.get(v[1])!.find((x) => x.version === v[2]);
+      if (rev) return json({ id: v[1], description: gists.get(v[1])!.description, files: rev.files });
     }
     return json({ message: 'Not Found' }, 404);
   }) as typeof fetch;
@@ -197,5 +215,28 @@ describe('cloud saves (GitHub gist)', () => {
     const gh = fakeGitHub('right');
     await expect(checkCloud({ token: 'wrong', device: 'Mac', synced: {} }, memoryStorage(), gh.f)).rejects.toThrow(CloudError);
     await expect(checkCloud({ token: 'wrong', device: 'Mac', synced: {} }, memoryStorage(), gh.f)).rejects.toThrow(/token/);
+  });
+
+  it('a game wiped by "Start again" comes back from an earlier version of the gist', async () => {
+    const gh = fakeGitHub();
+    const phone = memoryStorage();
+    createSlot(newGame(5), 'Huis Lin', phone);
+    play(phone, 400);                                   // a long game
+    let { cfg } = await sync(cfgFor('Phone'), phone, gh.f);
+    // Bankrupt, and "Start again": the save is wiped and a new game takes its place.
+    clearSave(phone);
+    saveGame(newGame(6), phone);
+    ({ cfg } = await sync(cfg, phone, gh.f));
+    const revs = await listRevisions(cfg, gh.f);
+    expect(revs.length).toBeGreaterThanOrEqual(2);
+    // Somewhere in the history the old game is still there, 400 days in.
+    let found = null;
+    for (const r of revs) {
+      const b = await readRevision(cfg, r.version, gh.f);
+      found = b?.games.find((x) => x.info.day >= 400) ?? null;
+      if (found) break;
+    }
+    expect(found).not.toBeNull();
+    expect(JSON.parse(await unpack(found!.data)).day).toBeGreaterThanOrEqual(400);
   });
 });
