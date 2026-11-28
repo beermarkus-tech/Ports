@@ -1,7 +1,7 @@
 # Here Be Dragons: handover and progress log
 
 The single document to read before continuing work, in any chat or account.
-Last updated at **build 74** (27 Nov 2026). Keep this file current: add to the
+Last updated at **build 106** (28 Nov 2026). Keep this file current: add to the
 build log and move items in "Now and next" as work lands.
 
 ## 0. Now and next (read this first)
