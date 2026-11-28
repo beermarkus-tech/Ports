@@ -249,8 +249,8 @@ export function isStranded(g: GameState, shipId: number, world: World = getWorld
   const ship = getShip(g, shipId);
   if (!isReady(g, ship)) return false;
   const type = typeOf(ship, world);
-  const price = fuelPrice(g, ship.location, world);
-  const maxFuel = Math.min(type.bunkerCapacity, ship.fuel + Math.max(0, Math.floor(spendable(g, world) / price)));
+  // Fuel is always to be had on credit (the company may go into the red), so only the range limits her.
+  const maxFuel = type.bunkerCapacity;
   return !world.portList.some((p) => {
     const plan = planVoyage(g, shipId, p.id, world);
     return plan !== null && plan.fuelNeeded <= maxFuel;
@@ -259,10 +259,8 @@ export function isStranded(g: GameState, shipId: number, world: World = getWorld
 
 function checkEnd(g: GameState, world: World): void {
   coverShortfall(g, world);
-  if (!g.gameOver && g.cash < -RULES.overdraftLimit) {
-    g.gameOver = 'Bankrupt: your loan and overdraft are used up, and the bank has seized your fleet.';
-    log(g, g.gameOver);
-  } else if (!g.gameOver && g.fleet.every((s) => isReady(g, s) && isStranded(g, s.id, world))) {
+  // No bankruptcy: the company may go as far into the red as it must, paying the overdraft's interest.
+  if (!g.gameOver && g.fleet.every((s) => isReady(g, s) && isStranded(g, s.id, world))) {
     g.gameOver = g.fleet.length > 1
       ? 'Stranded: none of your ships has the fuel or credit to reach another port.'
       : 'Stranded: there is not enough fuel or credit left to reach any port.';
@@ -510,9 +508,9 @@ export function buyFuel(state: GameState, shipId: number, tons: number, world: W
   const type = typeOf(ship, world);
   const price = fuelPrice(g, ship.location, world);
   const space = type.bunkerCapacity - ship.fuel;
-  const affordable = Math.floor(Math.max(0, spendable(g, world)) / price);
-  const amount = Math.floor(Math.min(tons, space, affordable));
-  if (amount <= 0) throw new ActionError(space <= 0 ? 'Bunkers are full.' : 'Not enough cash or credit for fuel.');
+  // Fuel and victuals are always sold on credit: the company may go into the red for them.
+  const amount = Math.floor(Math.min(tons, space));
+  if (amount <= 0) throw new ActionError('Bunkers are full.');
   const cost = amount * price;
   ship.fuel += amount;
   g.cash -= cost;
@@ -539,7 +537,6 @@ export function repair(state: GameState, shipId: number, points: number, world: 
   const ship = readyShip(g, shipId);
   const q = repairQuote(ship, points, world);
   if (q.points <= 0) throw new ActionError('Nothing to repair.');
-  if (q.cost > spendable(g, world)) throw new ActionError('Not enough cash or credit for that repair.');
   g.cash -= q.cost;
   book(g, world, 'repairs', q.cost);
   shipBook(ship, 'costs', q.cost, g.day);
@@ -735,12 +732,8 @@ function runOrders(state: GameState, shipId: number, world: World): GameState {
     const start = getShip(g, shipId);
     const o = start.orders!;
     if (start.condition < o.repairBelow) {
-      // Back to full condition, or as far as the money goes (at least past the threshold).
-      const perPoint = typeOf(start, world).repairCostPerPoint;
-      const affordable = Math.floor(Math.max(0, spendable(g, world)) / perPoint);
-      const points = Math.min(100 - Math.floor(start.condition), affordable);
-      if (start.condition + points < o.repairBelow) return halt(`it needs dry dock below ${o.repairBelow}% condition, and there isn't enough cash or credit for it.`);
-      return repair(g, shipId, points, world);
+      // Back to full condition: repairs, like victuals, are always to be had on credit.
+      return repair(g, shipId, 100 - Math.floor(start.condition), world);
     }
     {
       // The regular service draws bookings for its other ports (each day it waits, too).

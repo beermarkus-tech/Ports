@@ -204,18 +204,20 @@ describe('bank and bankruptcy', () => {
     expect(g.gameOver).toBeUndefined();
   });
 
-  it('goes bankrupt only when loan and overdraft are used up', () => {
+  it('never goes bankrupt: the company may go deep into the red, paying interest', () => {
     const base = newGame(19);
-    expect(advance({ ...base, cash: -RULES.overdraftLimit + 500 }, 1).gameOver).toBeUndefined();
-    const broke = advance({ ...base, cash: -RULES.overdraftLimit + 500, loan: maxLoan(base, world) }, 1);
-    expect(broke.gameOver).toMatch(/Bankrupt/);
+    const deep = advance({ ...base, cash: -5 * RULES.overdraftLimit, loan: maxLoan(base, world) }, 1);
+    expect(deep.gameOver).toBeUndefined();
+    expect(deep.cash).toBeLessThan(-5 * RULES.overdraftLimit);          // upkeep and interest go on
   });
 
-  it('ends the game when every ship is stranded', () => {
+  it('a ship deep in debt still gets victuals on credit, so she is never stranded', () => {
     const base = newGame(23);
-    const g = { ...base, cash: -RULES.overdraftLimit + 1000, loan: maxLoan(base, world), fleet: [{ ...first(base), fuel: 0 }] };
-    expect(isStranded(g, first(g).id)).toBe(true);
-    expect(isStranded(base, first(base).id)).toBe(false);
+    const g = { ...base, cash: -5 * RULES.overdraftLimit, loan: maxLoan(base, world), fleet: [{ ...first(base), fuel: 0 }] };
+    expect(isStranded(g, first(g).id)).toBe(false);
+    const fed = buyFuel(g, first(g).id, 50);
+    expect(first(fed).fuel).toBe(50);
+    expect(fed.cash).toBeLessThan(g.cash);
   });
 });
 

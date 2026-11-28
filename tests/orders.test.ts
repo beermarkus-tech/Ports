@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ActionError, advance, clearOrders, isReady, needsDecision, newGame, resumeOrders, setOrders, shipsNeedingDecision,
+  ActionError, advance, clearOrders, isReady, needsDecision, newGame, setOrders, shipsNeedingDecision,
 } from '../src/sim/game';
 import type { GameState } from '../src/sim/types';
 
@@ -89,16 +89,12 @@ describe('standing orders', () => {
     expect(ship(g).voyage !== undefined || ship(g).location === 'genoa').toBe(true);
   });
 
-  it('stops and asks when it cannot pay for fuel, and can resume', () => {
+  it('deep in debt, still bunkers on credit and sails (the company may go into the red)', () => {
     let g = newGame(5);
     // A lot worth sailing for at once, so the ship doesn't wait for more cargo first.
     const lot = { id: 9999, good: 'machinery', tons: 100, origin: 'rotterdam', dest: 'genoa', pay: 900_000, deadline: 200, postedDay: 0 };
     g = { ...g, cash: -10_000_000, fleet: [{ ...ship(g), fuel: 0, cargo: [lot] }] };
     g = setOrders(g, ship(g).id, ['rotterdam', 'genoa'], 50);
-    expect(ship(g).orders?.halted).toMatch(/fuel/);
-    expect(needsDecision(g, ship(g))).toBe(true);
-    g = { ...g, cash: 1_000_000 };
-    g = resumeOrders(g, ship(g).id);
     expect(ship(g).orders?.halted).toBeUndefined();
     expect(ship(g).voyage?.to).toBe('genoa');
   });

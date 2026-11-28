@@ -2149,7 +2149,7 @@ class App {
           <button class="btn small" data-action="repay" data-amount="100000" ${g.loan > 0 && g.cash > 0 ? '' : 'disabled'}>Repay<span>${money(Math.min(100_000, g.loan, Math.max(0, g.cash)))}</span></button>
           <button class="btn small" data-action="repay" data-amount="all" ${g.loan > 0 && g.cash > 0 ? '' : 'disabled'}>Repay all<span>${money(Math.min(g.loan, Math.max(0, g.cash)))}</span></button>
         </div>
-        <details class="fold"><summary>How the bank works</summary><p class="hint">If you run short of cash, the bank automatically extends this loan up to the limit. Beyond that there's an overdraft of up to ${money(RULES.overdraftLimit)} at 18% a year.</p></details>
+        <details class="fold"><summary>How the bank works</summary><p class="hint">If you run short of cash, the bank automatically extends this loan up to the limit. Beyond that you go into the red on an overdraft at 18% a year, with no end: ${isSail() ? 'victuals' : 'fuel'} and repairs are always to be had on credit, so no ship is ever stuck. Ships, goods and buildings need cash or credit (the loan plus ${money(RULES.overdraftLimit)} of overdraft).</p></details>
       </section>`;
     if (part === 'bank') return bank;
     return `

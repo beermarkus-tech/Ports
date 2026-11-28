@@ -270,6 +270,8 @@ export function migrate(raw: unknown): GameState | null {
   syncSettlementPort(gw, g as GameState);
   ensureTrade(gw, g as GameState);
   addCaptains(g as GameState);
+  // Bankruptcy and running out of credit no longer end a game (build 93): those games carry on.
+  if (typeof g.gameOver === 'string' && /^(Bankrupt|Stranded)/.test(g.gameOver)) delete g.gameOver;
   return g as GameState;
 }
 
