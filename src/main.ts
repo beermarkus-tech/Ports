@@ -1416,11 +1416,13 @@ class App {
   private renderFleet(): void {
     const g = this.g;
     const ship = this.ship();
-    const chips = g.fleet.map((s) => {
+    // Ships run by captains first; the ones under your own command to the right.
+    const fleet = [...g.fleet].sort((a, b) => Number(!captainOf(g, a)) - Number(!captainOf(g, b)));
+    const chips = fleet.map((s) => {
       const st = this.shipStatus(s);
-      return `<button class="ship-chip ${st.state} ${s.id === ship.id ? 'selected' : ''}" data-action="select-ship" data-id="${s.id}">
+      return `<button class="ship-chip ${st.state} ${s.id === ship.id ? 'selected' : ''} ${captainOf(g, s) ? 'captain' : 'mine'}" data-action="select-ship" data-id="${s.id}">
         <span class="sc-art">${shipSideView(typeOf(s), 64)}</span>
-        <span class="sc-name">${esc(s.name)}${st.state === 'ready' ? '<span class="sc-ready">Orders</span>' : ''}</span>
+        <span class="sc-name">${esc(s.name)}<span class="sc-hold">${tons(typeOf(s).capacity)}</span>${st.state === 'ready' ? '<span class="sc-ready">Orders</span>' : ''}</span>
         <span class="sc-status">${esc(st.text)}</span>
         ${st.progress !== undefined ? `<span class="sc-bar"><span style="width:${(st.progress * 100).toFixed(1)}%"></span></span>` : '<span class="sc-bar placeholder"></span>'}
       </button>`;
