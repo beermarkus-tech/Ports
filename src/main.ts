@@ -2051,7 +2051,7 @@ class App {
         const price = buyPrice(world, g, port.id, good)!;
         const cost = goodsBuyQuote(world, g, port.id, good, lot)?.total ?? price * lot;
         const sales = bestKnownMarkets(world, g, good, port.id).slice(0, 2)
-          .map((b) => ({ port: b.port, total: Math.round(b.price * saleFactor(world, good, lot) * lot) }))
+          .map((b) => ({ port: b.port, total: Math.round(b.price * saleFactor(world, good, lot, 1, world.ports[b.port].size ?? 1) * lot) }))
           .sort((a, b) => b.total - a.total);
         return { good, price, cost, sales, profit: sales.length ? sales[0].total - cost : -Infinity };
       }).filter((x) => x.sales.length).sort((a, b) => b.profit - a.profit);
@@ -2358,8 +2358,8 @@ class App {
    */
   private bestMarkets(good: string, except: string, n = 2, lot = 0): string {
     const best = bestKnownMarkets(world, this.g, good, except).slice(0, n);
-    const avg = (price: number) => (lot >= 1 ? ` <span class="avg">(≈ ${money(Math.round(price * saleFactor(world, good, lot)))}/t for ${tons(lot)})</span>` : '');
-    return best.length ? best.map((b) => `${esc(world.ports[b.port].name)} ${this.newsText(b)}${avg(b.price)}`).join(' · ') : 'no buyer you know of';
+    const avg = (price: number, port: string) => (lot >= 1 ? ` <span class="avg">(≈ ${money(Math.round(price * saleFactor(world, good, lot, 1, world.ports[port].size ?? 1)))}/t for ${tons(lot)})</span>` : '');
+    return best.length ? best.map((b) => `${esc(world.ports[b.port].name)} ${this.newsText(b)}${avg(b.price, b.port)}`).join(' · ') : 'no buyer you know of';
   }
 
   /** Goods on your own account aboard a ship (shown at sea too). */

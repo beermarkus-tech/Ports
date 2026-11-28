@@ -147,10 +147,10 @@ export function goodsBuyQuote(world: World, g: GameState, portId: string, good: 
  * The share of the first ton's price that selling `tons` fetches on average, with the market at
  * `level`: the price falls steadily as you sell, down to the floor, and stays there.
  */
-export function saleFactor(world: World, good: string, tons: number, level = 1): number {
+export function saleFactor(world: World, good: string, tons: number, level = 1, size = 1): number {
   if (tons <= 0 || level <= 0) return 1;
   const def = world.goods[good];
-  const slope = ECONOMY.deliveryImpact / ((def.bigLotMax ?? def.lotMax * 2) * TRADE_TUNING.saleSoftening);
+  const slope = ECONOMY.deliveryImpact / ((def.bigLotMax ?? def.lotMax * 2) * TRADE_TUNING.saleSoftening * size);
   const floor = Math.min(level, ECONOMY.minPrice);
   const toFloor = (level - floor) / slope;            // tons until the price reaches the floor
   const t1 = Math.min(tons, toFloor);
@@ -162,7 +162,7 @@ export function saleFactor(world: World, good: string, tons: number, level = 1):
 export function goodsSaleQuote(world: World, g: GameState, portId: string, good: string, tons: number): { price: number; total: number } | null {
   const p = sellPrice(world, g, portId, good);
   if (p === null) return null;
-  return { price: p, total: Math.round(tons * p * saleFactor(world, good, tons, priceLevel(g, portId, good))) };
+  return { price: p, total: Math.round(tons * p * saleFactor(world, good, tons, priceLevel(g, portId, good), world.ports[portId].size ?? 1)) };
 }
 
 /** Selling saturates the buyer's market, as a delivery does (more gently: see saleSoftening). */

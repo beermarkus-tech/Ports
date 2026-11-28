@@ -7,6 +7,7 @@
   "lon": 4.9,
   "fuelPrice": 240,
   "portFee": 2600,
+  "size": 3,
   "shipyard": true,
   "produces": [
    {
@@ -109,6 +110,7 @@
   "lon": -0.1,
   "fuelPrice": 250,
   "portFee": 2700,
+  "size": 3,
   "label": "left",
   "produces": [
    {
@@ -167,6 +169,7 @@
   "lon": 18.65,
   "fuelPrice": 200,
   "portFee": 1800,
+  "size": 3,
   "produces": [
    {
     "good": "grain",
@@ -208,6 +211,7 @@
   "lon": 5.32,
   "fuelPrice": 220,
   "portFee": 1600,
+  "size": 2,
   "produces": [
    {
     "good": "cod",
@@ -245,6 +249,7 @@
   "lon": -9.14,
   "fuelPrice": 230,
   "portFee": 2400,
+  "size": 3,
   "label": "left",
   "produces": [
    {
@@ -295,6 +300,7 @@
   "lon": -6.29,
   "fuelPrice": 230,
   "portFee": 2400,
+  "size": 2,
   "label": "below",
   "produces": [
    {
@@ -341,6 +347,7 @@
   "lon": 12.33,
   "fuelPrice": 240,
   "portFee": 2500,
+  "size": 3,
   "produces": [
    {
     "good": "wine",
@@ -542,6 +549,7 @@
   "lon": 43.25,
   "fuelPrice": 260,
   "portFee": 2000,
+  "size": 2,
   "produces": [
    {
     "good": "coffee",
@@ -579,6 +587,7 @@
   "lon": 56.27,
   "fuelPrice": 250,
   "portFee": 2100,
+  "size": 2,
   "label": "left",
   "produces": [
    {
@@ -621,6 +630,7 @@
   "lon": 72.83,
   "fuelPrice": 200,
   "portFee": 2300,
+  "size": 3,
   "produces": [
    {
     "good": "textiles",
@@ -682,6 +692,7 @@
   "lon": 73.8,
   "fuelPrice": 210,
   "portFee": 2100,
+  "size": 2,
   "label": "left",
   "produces": [
    {
@@ -724,6 +735,7 @@
   "lon": 75.78,
   "fuelPrice": 190,
   "portFee": 1900,
+  "size": 2,
   "label": "left",
   "produces": [
    {
@@ -787,6 +799,7 @@
   "lon": 80.27,
   "fuelPrice": 200,
   "portFee": 2000,
+  "size": 2,
   "produces": [
    {
     "good": "textiles",
@@ -832,6 +845,7 @@
   "lon": 102.25,
   "fuelPrice": 200,
   "portFee": 2000,
+  "size": 2,
   "label": "left",
   "produces": [
    {
@@ -870,6 +884,7 @@
   "lon": 106.15,
   "fuelPrice": 190,
   "portFee": 1900,
+  "size": 2,
   "label": "left",
   "produces": [
    {
@@ -904,6 +919,7 @@
   "lon": 106.8,
   "fuelPrice": 190,
   "portFee": 2400,
+  "size": 3,
   "shipyard": true,
   "label": "below",
   "produces": [
@@ -1038,6 +1054,7 @@
   "lon": 119.41,
   "fuelPrice": 200,
   "portFee": 1800,
+  "size": 2,
   "label": "left",
   "produces": [
    {
@@ -1080,6 +1097,7 @@
   "lon": 100.57,
   "fuelPrice": 180,
   "portFee": 1800,
+  "size": 3,
   "label": "left",
   "produces": [
    {
@@ -1126,6 +1144,7 @@
   "lon": 108.33,
   "fuelPrice": 190,
   "portFee": 1800,
+  "size": 2,
   "label": "below",
   "produces": [
    {
@@ -1164,6 +1183,7 @@
   "lon": 120.98,
   "fuelPrice": 210,
   "portFee": 2100,
+  "size": 2,
   "produces": [
    {
     "good": "silver",
@@ -1205,6 +1225,7 @@
   "lon": 113.54,
   "fuelPrice": 210,
   "portFee": 2200,
+  "size": 2,
   "label": "below",
   "produces": [
    {
@@ -1235,6 +1256,7 @@
   "lon": 113.26,
   "fuelPrice": 200,
   "portFee": 2400,
+  "size": 3,
   "label": "left",
   "produces": [
    {
@@ -1289,6 +1311,7 @@
   "lon": 118.08,
   "fuelPrice": 200,
   "portFee": 2200,
+  "size": 3,
   "label": "above",
   "produces": [
    {
@@ -1429,6 +1452,7 @@
   "lon": -82.38,
   "fuelPrice": 230,
   "portFee": 2200,
+  "size": 2,
   "label": "left",
   "produces": [
    {
@@ -1463,6 +1487,7 @@
   "lon": -75.55,
   "fuelPrice": 240,
   "portFee": 2200,
+  "size": 2,
   "label": "below",
   "produces": [
    {
@@ -1497,6 +1522,7 @@
   "lon": -96.13,
   "fuelPrice": 240,
   "portFee": 2300,
+  "size": 2,
   "label": "left",
   "produces": [
    {
@@ -1531,6 +1557,7 @@
   "lon": -79.65,
   "fuelPrice": 240,
   "portFee": 2100,
+  "size": 2,
   "label": "left",
   "produces": [
    {
@@ -1590,6 +1617,7 @@
   "lon": -38.5,
   "fuelPrice": 220,
   "portFee": 2000,
+  "size": 2,
   "produces": [
    {
     "good": "sugar",
@@ -1627,6 +1655,7 @@
   "lon": -34.88,
   "fuelPrice": 220,
   "portFee": 1900,
+  "size": 2,
   "produces": [
    {
     "good": "sugar",
@@ -1788,6 +1817,7 @@
   "lon": -99.9,
   "fuelPrice": 260,
   "portFee": 2400,
+  "size": 2,
   "produces": [
    {
     "good": "silver",
@@ -1829,6 +1859,7 @@
   "lon": -77.15,
   "fuelPrice": 270,
   "portFee": 2400,
+  "size": 2,
   "produces": [
    {
     "good": "silver",

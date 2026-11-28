@@ -73,7 +73,8 @@ function targetPrice(g: GameState, portId: string, good: string): number {
 /** A delivery saturates the buyer's market. Returns the relative price drop (0.15 = −15%). */
 export function recordDelivery(world: World, g: GameState, portId: string, good: string, tons: number): number {
   const def = world.goods[good];
-  const ref = def.bigLotMax ?? def.lotMax * 2;
+  // A great market takes a lot in its stride: the same delivery moves its price less.
+  const ref = (def.bigLotMax ?? def.lotMax * 2) * (world.ports[portId]?.size ?? 1);
   const before = priceLevel(g, portId, good);
   const after = Math.max(ECONOMY.minPrice, before - ECONOMY.deliveryImpact * (tons / ref));
   (g.ports[portId].prices ??= {})[good] = Math.round(after * 1000) / 1000;

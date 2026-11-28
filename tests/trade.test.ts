@@ -48,12 +48,15 @@ describe('trade on your own account (Age of Sail)', () => {
     expect(big.total / 120).toBeLessThan(small.total / 10);
   });
 
-  it('a full hold sells for 70–95% of the first ton\'s price, and the quote matches the sale', () => {
-    let g = at(newGame(8), 'amsterdam', 'fluyt');
-    const first = sellPrice(w(), g, 'amsterdam', 'pepper')!;
-    const q = goodsSaleQuote(w(), g, 'amsterdam', 'pepper', 300)!;
+  it('a full hold sells for 70–95% of the first ton\'s price in a small market, more in a great one; the quote matches the sale', () => {
+    let g = at(newGame(8), 'zeelandia', 'fluyt');
+    const first = sellPrice(w(), g, 'zeelandia', 'pepper')!;
+    const q = goodsSaleQuote(w(), g, 'zeelandia', 'pepper', 300)!;
     expect(q.total / 300 / first).toBeGreaterThan(0.7);
     expect(q.total / 300 / first).toBeLessThan(0.95);
+    // Amsterdam, a great market, takes the same lot in its stride.
+    const big = goodsSaleQuote(w(), g, 'amsterdam', 'pepper', 300)!;
+    expect(big.total / 300 / sellPrice(w(), g, 'amsterdam', 'pepper')!).toBeGreaterThan(q.total / 300 / first);
     expect(saleFactor(w(), 'pepper', 10)).toBeGreaterThan(0.98);
     // The quote is what the sale brings in.
     g.fleet[0].goods = [{ good: 'pepper', tons: 300, cost: 0, from: 'bantam' }];

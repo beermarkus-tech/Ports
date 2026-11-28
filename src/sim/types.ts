@@ -24,6 +24,8 @@ export interface PortDef {
   fuelPrice: number;
   /** Base port fee for a ship of sizeFactor 1. */
   portFee: number;
+  /** How big a market the port is (1 small, the default; 2 middling; 3 great): a delivery moves its prices less. */
+  size?: number;
   /** Ports with a shipyard sell new ships. */
   shipyard?: boolean;
   /** A settlement site of this house (Age of Sail): hidden and inert until the house founds it there. */

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { ECONOMY, areaMarket, economyDay } from '../src/sim/economy';
+import { ECONOMY, areaMarket, economyDay, priceLevel, recordDelivery } from '../src/sim/economy';
 import { newGame } from '../src/sim/game';
 import { areaPorts, regionOf } from '../src/sim/regions';
 import { getWorld, setEra } from '../src/sim/world';
@@ -30,5 +30,18 @@ describe('a flooded area', () => {
     economyDay(w, g, 3);
     expect(ship.orders.flooded).toBeUndefined();
     expect(ECONOMY.priceRecovery).toBe(0.02);
+  });
+
+  it('a great market takes a delivery in its stride: Canton moves a third as much as Zeelandia', () => {
+    setEra('sail', 'chinese');
+    const w = getWorld();
+    const g = newGame(72);
+    expect(w.ports.canton.size).toBe(3);
+    expect(w.ports.zeelandia.size ?? 1).toBe(1);
+    recordDelivery(w, g, 'canton', 'pepper', 100);
+    recordDelivery(w, g, 'zeelandia', 'pepper', 100);
+    const dropCanton = 1 - priceLevel(g, 'canton', 'pepper'), dropZeelandia = 1 - priceLevel(g, 'zeelandia', 'pepper');
+    expect(dropCanton).toBeGreaterThan(0);
+    expect(dropCanton / dropZeelandia).toBeCloseTo(1 / 3, 1);
   });
 });
