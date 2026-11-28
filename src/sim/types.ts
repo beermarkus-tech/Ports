@@ -141,6 +141,8 @@ export interface StandingOrders {
   halted?: string;
   /** The trading area: one region, or two for a lane between them (stops are their ports). */
   area?: string[];
+  /** The captain finds his area's markets flooded (prices well down): he asks for another area. */
+  flooded?: boolean;
   /** On a lane: legs in a row within the same region (a lane crosses after at most one). */
   localLegs?: number;
   /** Days spent in this port waiting for cargo (an empty hold sails only after a few). */

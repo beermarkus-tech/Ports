@@ -1,5 +1,5 @@
 import './ui/style.css';
-import { activeEvents, closedCanals, priceLevel, routeFor } from './sim/economy';
+import { activeEvents, areaMarket, closedCanals, priceLevel, routeFor } from './sim/economy';
 import { CHART_TUNING, chartOffers, fogFor, isCharted, wantedGoods } from './sim/charts';
 import { bestKnownMarkets, buyPrice, goodsBuyQuote, goodsSaleQuote, hasTrade, priceNews, saleFactor, type PriceNews } from './sim/trade';
 import {
@@ -1391,7 +1391,7 @@ class App {
     const tabs: [Tab, string, string?][] = [
       ['orders', 'Orders', needsDecision(g, ship) ? '!' : loadable ? String(loadable) : undefined],
       ...(s || hasCharter(g) ? [['settlement', s ? world.ports[s.site].name : 'Charter', short ? '!' : undefined] as [Tab, string, string?]] : []),
-      ['fleet', 'Fleet', shipsNeedingDecision(g).length > 1 ? String(shipsNeedingDecision(g).length) : undefined],
+      ['fleet', 'Fleet', g.fleet.some((x) => x.orders?.flooded && captainOf(g, x)) ? '!' : shipsNeedingDecision(g).length > 1 ? String(shipsNeedingDecision(g).length) : undefined],
       ['company', 'Company'],
     ];
     $('#tabs').innerHTML = tabs.map(([id, label, badge]) =>
@@ -1672,8 +1672,17 @@ class App {
         </span></div>
       <p class="area-line">↻ ${o?.area ? esc(areaName(o.area)) : 'Own route'} ${where}</p>
       ${o?.halted ? `<p class="warn-line">Stopped: ${esc(o.halted)}</p>` : ''}
+      ${this.floodedLine(ship)}
       <p class="hint">From ${esc(region(c.home).name)} · ${money(c.wage)} a month · docks below ${o?.repairBelow ?? 50}% condition. Last 30 days: <strong>${money(earned, true)}</strong> after fuel.</p>
     </section>`;
+  }
+
+  /** The captain's own word when his area's markets are flooded. */
+  private floodedLine(ship: ShipState): string {
+    const c = captainOf(this.g, ship);
+    if (!c || !ship.orders?.flooded) return '';
+    const down = Math.round((1 - areaMarket(world, this.g, ship.orders.stops)) * 100);
+    return `<p class="flood-line">“The markets in my area are flooded: prices are down ${Math.max(down, 1)}%. Give me another area.” <button class="btn small" data-action="area-edit">Change area</button></p>`;
   }
 
   /** A short market report for a region or lane, for this ship. */
@@ -1876,6 +1885,7 @@ class App {
           <strong>${esc(s.name)}</strong> <span class="sub">${esc(type.name)} · ${Math.floor(s.age)} yrs</span>
           <span class="fr-status">${esc(st.text)}</span>
           ${captainOf(g, s) ? `<span class="fr-route ${s.orders?.halted ? 'halted' : ''}">↻ Captain ${esc(captainOf(g, s)!.name)} · ${esc(s.orders?.area ? areaName(s.orders.area) : route)}${s.orders?.halted ? ' · stopped' : ''}</span>` : '<span class="fr-route mine">Under your command</span>'}
+          ${captainOf(g, s) && s.orders?.flooded ? `<span class="flood-line">“My area's markets are flooded, prices down ${Math.max(1, Math.round((1 - areaMarket(world, g, s.orders.stops)) * 100))}%. Give me another area.” Tap to change it.</span>` : ''}
         </span>
         <span class="fr-chart">${shipChart(s)}</span>
         <span class="fr-stats">

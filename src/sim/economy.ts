@@ -13,7 +13,10 @@ export const ECONOMY = {
   minPrice: 0.4,
   maxPrice: 1.8,
   /** Share of the gap to the target price closed each day (2% ≈ half-way in 5 weeks). */
-  priceRecovery: 0.01,
+  priceRecovery: 0.02,
+  /** A captain's area counts as flooded below this price level (and clear again above `floodedClear`). */
+  flooded: 0.8,
+  floodedClear: 0.9,
   oil: { recovery: 0.01, volatility: 0.009, min: 0.55, max: 1.8, historyWeeks: 52 },
   /** Average days between world events, and the most that run at once. */
   eventEveryDays: 40,
@@ -177,8 +180,34 @@ function endEvents(world: World, g: GameState): void {
 }
 
 /** Called once per game day by the clock. */
+/**
+ * How the markets stand in an area: the average price level of the goods its ports ship to one
+ * another (the freight a captain there is offered). 1 is normal; 0.6 means 40% down.
+ */
+export function areaMarket(world: World, g: GameState, ports: string[]): number {
+  const made = new Set(ports.flatMap((id) => world.ports[id]?.produces.map((x) => x.good) ?? []));
+  const levels = ports.flatMap((id) => (world.ports[id]?.demands ?? []).filter((d) => made.has(d.good)).map((d) => priceLevel(g, id, d.good)));
+  return levels.length ? levels.reduce((a, b) => a + b, 0) / levels.length : 1;
+}
+
+/** Captains notice when their area's markets are flooded (once; it clears when they recover). */
+function watchAreas(world: World, g: GameState): void {
+  for (const s of g.fleet) {
+    const o = s.orders;
+    const c = (g.captains ?? []).find((x) => x.shipId === s.id);
+    if (!o || !c || !o.stops.length) continue;
+    const level = areaMarket(world, g, o.stops);
+    if (!o.flooded && level < ECONOMY.flooded) {
+      o.flooded = true;
+      g.log.unshift({ day: g.day, text: `Captain ${c.name} (${s.name}): the markets in my area are flooded, prices are down ${Math.round((1 - level) * 100)}%. Give me another area.` });
+      if (g.log.length > 200) g.log.length = 200;
+    } else if (o.flooded && level > ECONOMY.floodedClear) delete o.flooded;
+  }
+}
+
 export function economyDay(world: World, g: GameState, dayNumber: number): void {
   stepPrices(world, g);
+  watchAreas(world, g);
   if (world.era.hasOil) stepOil(g, dayNumber);
   endEvents(world, g);
   if (rand(g) < 1 / ECONOMY.eventEveryDays) startEvent(world, g);
