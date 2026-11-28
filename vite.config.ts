@@ -51,7 +51,9 @@ export default defineConfig({
         lang: 'en',
         start_url: './',
         scope: './',
-        display: 'standalone',
+        // Installed on a phone or tablet: the whole screen, without the status and navigation bars.
+        display: 'fullscreen',
+        display_override: ['fullscreen', 'standalone'],
         orientation: 'any',
         background_color: '#08131f',
         theme_color: '#0a1626',

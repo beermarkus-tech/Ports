@@ -10,7 +10,7 @@ import {
   shipsNeedingDecision, takeReport, typeOf, unloadContract, jettisonClaim, jettisonContract, jettisonGoods, voyageProgress, waitInPort, type VoyagePlan,
 } from './sim/game';
 import {
-  clearSave, createSlot, importSlot, newUid, deleteSlot, removeSlotByUid, listSlots, loadGame, loadSlot, renameSlot, saveGame, setActiveSlot, activeSlot, type SlotInfo,
+  createSlot, importSlot, newUid, deleteSlot, removeSlotByUid, listSlots, loadGame, loadSlot, renameSlot, saveGame, setActiveSlot, activeSlot, type SlotInfo,
 } from './sim/save';
 import {
   SHIP_TUNING, consumptionFactor, effectiveSpeed, exportsFor, fleetValue, legTrade, maxLoan, netWorth, quotePurchase, saleValue,
@@ -985,11 +985,15 @@ class App {
         this.toast(`${name} is founded. Good luck!`, 'good');
         return;
       }
-      case 'new-game':
-        if (!this.g.gameOver && !confirm('Start this company over? Its current game will be lost.')) return;
-        clearSave();
-        this.g = { ...newGame(), era: this.g.era ?? 'modern', company: this.g.company };
-        if (this.g.era === 'sail') this.g.house = currentHouse();
+      case 'new-game': {
+        // Never wipes a game: the old one is kept as it is (under Your games), the new one gets a slot of its own.
+        if (!this.g.gameOver && !confirm('Start this company afresh? The current game stays under Your games.')) return;
+        saveGame(this.g);
+        const oldName = listSlots().find((x) => x.id === activeSlot())?.name ?? this.g.company ?? 'Game';
+        const fresh: GameState = { ...newGame(), era: this.g.era ?? 'modern', company: this.g.company };
+        if (fresh.era === 'sail') fresh.house = currentHouse();
+        createSlot(fresh, `${oldName} (again)`);
+        this.g = fresh;
         this.activeId = this.g.fleet[0].id;
         this.dest = null;
         this.marketPort = null;
@@ -998,6 +1002,7 @@ class App {
         saveGame(this.g);
         this.pause('decision');
         break;
+      }
     }
     this.render();
   }
@@ -2936,6 +2941,39 @@ $('#build').textContent = `Build ${BUILD.number}`;
 $('#build').title = `Commit ${BUILD.sha}, built ${BUILD.time}`;
 
 // ---------------------------------------------------------------- updates
+
+// ---------------------------------------------------------------- full screen
+
+// The whole screen, without the status and navigation bars: a tap on ⛶, remembered; the
+// browser only allows it after a tap, so on the next start the first tap brings it back.
+{
+  const FS_KEY = 'deadweight.fullscreen';
+  const btn = $('#fullscreen') as HTMLButtonElement;
+  const root = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
+  const doc = document as Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => Promise<void> };
+  const isFull = () => !!(document.fullscreenElement ?? doc.webkitFullscreenElement);
+  const enter = () => (root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen?.())?.catch?.(() => {});
+  const exit = () => (document.exitFullscreen ? document.exitFullscreen() : doc.webkitExitFullscreen?.())?.catch?.(() => {});
+  const want = (on: boolean) => { try { localStorage.setItem(FS_KEY, on ? '1' : '0'); } catch { /* not remembered */ } };
+  const wanted = () => { try { return localStorage.getItem(FS_KEY) === '1'; } catch { return false; } };
+  const show = () => {
+    btn.textContent = isFull() ? '🗗' : '⛶';
+    btn.title = isFull() ? 'Leave full screen' : 'Full screen';
+    btn.setAttribute('aria-label', btn.title);
+  };
+  // Shown where the browser can do it, and not when the installed app already runs full screen.
+  btn.hidden = !(document.fullscreenEnabled || 'webkitRequestFullscreen' in root) || matchMedia('(display-mode: fullscreen)').matches;
+  btn.addEventListener('click', () => {
+    if (isFull()) { want(false); void exit(); } else { want(true); void enter(); }
+  });
+  document.addEventListener('fullscreenchange', show);
+  document.addEventListener('webkitfullscreenchange', show);
+  if (wanted() && !btn.hidden) {
+    const again = () => { if (!isFull() && wanted()) void enter(); };
+    document.addEventListener('pointerup', again, { once: true, capture: true });
+  }
+  show();
+}
 
 const reloadBtn = $('#reload');
 
