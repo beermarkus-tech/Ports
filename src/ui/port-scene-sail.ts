@@ -584,6 +584,19 @@ function fishingBoats(c: CanvasRenderingContext2D, s: NonNullable<SceneInput['se
 }
 
 /** The Dutch prince's flag (orange, white, blue), `wid` wide, its hoist at (x, y). */
+/**
+ * Which way the wind streams the ships' flags and pennants: -1 aft (to the left, the harbour's
+ * default, all flags alike), +1 forward (to the right, a wind from astern at sea); near 0 the wind
+ * is on the beam and they stream towards or away from you, so they look short.
+ */
+let flagWind = -1;
+export function setFlagWind(x: number): void { flagWind = Math.max(-1, Math.min(1, x)); }
+/** At sea (the passage): sails are set, so a junk's lowered sails aren't drawn. */
+let flagUnderSail = false;
+export function setUnderSail(on: boolean): void { flagUnderSail = on; }
+/** Signed length factor for a flag: its direction, and foreshortened with the wind on the beam. */
+const fly = () => Math.sign(flagWind || -1) * Math.max(0.3, Math.abs(flagWind));
+
 function flag(c: CanvasRenderingContext2D, x: number, y: number, wid: number, t: TimeOfDay): void {
   const cols = ['#d9822b', '#f4efe2', '#2f5b8a'];
   cols.forEach((col, i) => { c.fillStyle = t === 'night' ? shade(col, -0.6) : col; c.fillRect(x, y + (i * wid) / 4.5, wid, wid / 4.5); });
@@ -741,7 +754,7 @@ function drawShip(c: CanvasRenderingContext2D, s: SceneShip, d: Dims, x0: number
     c.strokeStyle = night ? 'rgba(40,32,24,0.7)' : 'rgba(43,29,14,0.55)'; c.lineWidth = 0.8;
     for (let k = -2; k <= 2; k++) { c.beginPath(); c.moveTo(mx, deck - H * 0.55); c.lineTo(mx + k * 0.7 * m, deck + 0.2 * m); c.stroke(); }
     // Pennant at the masthead.
-    c.fillStyle = '#c0532a'; c.beginPath(); c.moveTo(mx, deck - H); c.lineTo(mx + 4 * m, deck - H + 0.4 * m); c.lineTo(mx, deck - H + 0.8 * m); c.fill();
+    c.fillStyle = '#c0532a'; c.beginPath(); c.moveTo(mx, deck - H); c.lineTo(mx + 4 * m * fly(), deck - H + 0.4 * m); c.lineTo(mx, deck - H + 0.8 * m); c.fill();
   }
   // Stays from mast to mast and down to the bowsprit.
   c.strokeStyle = night ? 'rgba(40,32,24,0.7)' : 'rgba(43,29,14,0.6)'; c.lineWidth = 0.8;
@@ -790,7 +803,9 @@ function drawShip(c: CanvasRenderingContext2D, s: SceneShip, d: Dims, x0: number
   // A flag in proportion to the ship (about a ninth of her length).
   const fw = Math.max(1.6, d.L / 9) * m;
   c.beginPath(); c.moveTo(X(0.02), deck - D * 0.55); c.lineTo(X(0.02) - 0.3 * fw, deck - D * 0.55 - 1.5 * fw); c.stroke();
-  flag(c, X(0.02) - 0.3 * fw - fw, deck - D * 0.55 - 1.5 * fw, fw, t);
+  // The flag flies from the staff's head, downwind.
+  const fx0 = X(0.02) - 0.3 * fw, fwid = fw * Math.abs(fly());
+  flag(c, fly() < 0 ? fx0 - fwid : fx0, deck - D * 0.55 - 1.5 * fw, fwid, t);
   if (o.faded) c.globalAlpha = 1;
   c.restore();
 }
@@ -841,6 +856,8 @@ function drawJunk(c: CanvasRenderingContext2D, s: SceneShip, d: Dims, x0: number
     const bx0 = mx - w * 0.68, bx1 = mx + w * 0.28, by = deck - D * 0.35 - 0.6 * m;
     const stack = Math.max(1.2 * m, H * 0.12);
     c.fillStyle = night ? '#4a3024' : shade('#b8673a', -0.12 * wear);
+    // At sea the sails are set (drawn by the passage): no lowered stack.
+    if (flagUnderSail) c.globalAlpha = 0;
     c.beginPath(); c.roundRect(bx0, by - stack, bx1 - bx0, stack, 0.4 * m); c.fill();
     c.strokeStyle = night ? 'rgba(20,10,6,0.7)' : 'rgba(90,44,20,0.85)'; c.lineWidth = Math.max(0.6, 0.18 * m);
     const slats = Math.max(3, Math.round(stack / (0.35 * m)));
@@ -848,13 +865,14 @@ function drawJunk(c: CanvasRenderingContext2D, s: SceneShip, d: Dims, x0: number
       const yy = by - (k / slats) * stack;
       c.beginPath(); c.moveTo(bx0, yy); c.lineTo(bx1, yy); c.stroke();
     }
+    c.globalAlpha = o.faded ? 0.55 : 1;
     // The yard, lowered onto the stack, and the halyard up to the masthead.
     c.strokeStyle = ink; c.lineWidth = Math.max(1, 0.3 * m);
     c.beginPath(); c.moveTo(bx1 - 0.05 * w, by - stack - 0.2 * m); c.lineTo(bx0 + 0.05 * w, by - stack - 0.9 * m); c.stroke();
     c.strokeStyle = night ? 'rgba(40,32,24,0.7)' : 'rgba(43,29,14,0.55)'; c.lineWidth = 0.8;
     c.beginPath(); c.moveTo(tx, deck - H); c.lineTo(mx - w * 0.2, by - stack); c.stroke();
     // A long red pennant at the masthead.
-    c.fillStyle = red; c.beginPath(); c.moveTo(tx, deck - H); c.lineTo(tx - 5 * m, deck - H + 0.4 * m); c.lineTo(tx, deck - H + 0.9 * m); c.fill();
+    c.fillStyle = red; c.beginPath(); c.moveTo(tx, deck - H); c.lineTo(tx + 5 * m * fly(), deck - H + 0.4 * m); c.lineTo(tx, deck - H + 0.9 * m); c.fill();
   }
   // The rudder, hung below the stern.
   c.fillStyle = night ? '#2a1e14' : '#3a2a1c';
@@ -883,7 +901,8 @@ function drawJunk(c: CanvasRenderingContext2D, s: SceneShip, d: Dims, x0: number
   const sx = X(-0.01), sy = deck - D * 0.75;
   c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx, sy - 1.8 * fw); c.stroke();
   c.fillStyle = night ? shade('#c8322a', -0.6) : '#c8322a';
-  c.beginPath(); c.moveTo(sx, sy - 1.8 * fw); c.lineTo(sx - fw, sy - 1.8 * fw); c.lineTo(sx - fw * 1.25, sy - 1.45 * fw); c.lineTo(sx - fw, sy - 1.1 * fw); c.lineTo(sx, sy - 1.1 * fw); c.closePath(); c.fill();
+  const k = -fly();   // the banner was drawn streaming aft (to the left)
+  c.beginPath(); c.moveTo(sx, sy - 1.8 * fw); c.lineTo(sx - fw * k, sy - 1.8 * fw); c.lineTo(sx - fw * 1.25 * k, sy - 1.45 * fw); c.lineTo(sx - fw * k, sy - 1.1 * fw); c.lineTo(sx, sy - 1.1 * fw); c.closePath(); c.fill();
   c.restore();
 }
 

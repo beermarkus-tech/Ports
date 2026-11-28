@@ -4,7 +4,7 @@
 // and the landfall at the end. Opened by a button only; animated lightly while it's open.
 
 import type { SceneShip, TimeOfDay } from './port-scene';
-import { SKY, WATER, drawShipAt, shipDims } from './port-scene-sail';
+import { SKY, WATER, drawShipAt, setFlagWind, setUnderSail, shipDims } from './port-scene-sail';
 
 export interface PassageInput {
   ship: SceneShip;
@@ -101,7 +101,9 @@ export class PassageScene {
     c.fillStyle = sky; c.fillRect(0, 0, w, yH + 1);
     if (dark) { c.fillStyle = `rgba(${night ? 10 : 70},${night ? 14 : 76},${night ? 22 : 88},${dark})`; c.fillRect(0, 0, w, yH + 1); }
     if (night && dark < 0.3) this.stars(c, w, yH, input.moon);
-    this.clouds(c, w, yH, s, t, dark, input.wind);
+    // The wind along her course (+ from astern): clouds and rain go with it, relative to her own way.
+    const along = Math.cos(input.windAngle);
+    this.clouds(c, w, yH, s, t, dark, input.wind, along);
 
     // Land in sight: hills on the horizon, nearer as she closes it; the landfall lies ahead (right).
     if (input.coast) this.coast(c, w, yH, input.coast, t);
@@ -137,7 +139,10 @@ export class PassageScene {
     c.translate(pivotX, pivotY + bob);
     c.rotate(heel * 0.9 + roll);                            // she leans away from the wind (to starboard here)
     c.translate(-pivotX, -pivotY);
+    // Flags stream downwind: forward with the wind from astern, aft with it from ahead, short on the beam.
+    setFlagWind(Math.cos(input.windAngle)); setUnderSail(true);
     drawShipAt(c, ship, x0, keelY, m, t);
+    setFlagWind(-1); setUnderSail(false);
     this.sails(c, d, x0, keelY - d.D * m, m, t, input);
     c.restore();
     // The sea over her lower hull (only around her, in the sea's own colours, so no seam shows), the bow wave and the wake.
@@ -160,7 +165,7 @@ export class PassageScene {
     c.globalAlpha = 1;
 
     // Rain in a squall or storm, and the storm's lightning.
-    if (input.weather === 'squall' || input.weather === 'storm') this.rain(c, w, h, input.weather === 'storm' ? 1 : 0.5, night);
+    if (input.weather === 'squall' || input.weather === 'storm') this.rain(c, w, h, input.weather === 'storm' ? 1 : 0.5, night, along);
     if (input.weather === 'storm') {
       if (this.flash <= 0 && Math.random() < 0.004) { this.flash = 1; this.onLightning?.(); }
       if (this.flash > 0) { c.fillStyle = `rgba(235,240,255,${(this.flash * 0.5).toFixed(2)})`; c.fillRect(0, 0, w, h); this.flash -= 0.15; }
@@ -174,11 +179,16 @@ export class PassageScene {
     const X = (f: number) => x0 + f * L;
     const night = t === 'night';
     const cloth = night ? '#8f8a7c' : '#efe6cf', shadow = night ? '#6f6a5e' : '#d6cbb0', seam = night ? 'rgba(60,50,40,0.35)' : 'rgba(120,100,70,0.35)';
-    const belly = (input.weather === 'calm' ? 0.15 : 0.5 + input.wind * 0.7) * m;
+    // The sails belly downwind: forward with the wind abaft the beam; close-hauled (the wind forward
+    // of the beam) they belly aft and show narrower, the yards braced round.
+    const along = Math.cos(input.windAngle);
+    const closeHauled = along < -0.15;
+    const belly = (input.weather === 'calm' ? 0.15 : 0.5 + input.wind * 0.7) * m * (closeHauled ? -1 : 1) * (0.6 + 0.4 * Math.abs(along));
+    const wf = closeHauled ? 0.72 : Math.abs(along) < 0.35 ? 0.86 : 1;
     if (d.junk) {
       const masts = d.masts === 2 ? [{ f: 0.48, h: 1 }, { f: 0.8, h: 0.74 }] : [{ f: 0.15, h: 0.55 }, { f: 0.5, h: 1 }, { f: 0.8, h: 0.72 }];
       for (const mm of masts) {
-        const mx = X(mm.f), H = d.H * mm.h * m, sw = L * (d.masts === 2 ? 0.3 : 0.25) * mm.h;
+        const mx = X(mm.f), H = d.H * mm.h * m, sw = L * (d.masts === 2 ? 0.3 : 0.25) * mm.h * wf;
         const top = deck - H * 0.96, bot = deck - H * 0.12;
         c.fillStyle = night ? '#6a4a2e' : '#b0773f';
         c.beginPath();
@@ -210,7 +220,7 @@ export class PassageScene {
       const levels = [0.12, ...yards];
       for (let i = 1; i < levels.length; i++) {
         const yTop = deck - H * levels[i], yBot = deck - H * levels[i - 1] - 0.4 * m;
-        const hwT = half(levels[i]) * 0.95, hwB = (i === 1 ? half(0.42) * 1.05 : half(levels[i - 1]) * 0.95);
+        const hwT = half(levels[i]) * 0.95 * wf, hwB = (i === 1 ? half(0.42) * 1.05 : half(levels[i - 1]) * 0.95) * wf;
         const b = belly * (1.2 - i * 0.15);
         const g = c.createLinearGradient(mx - hwB, 0, mx + hwB + b, 0);
         g.addColorStop(0, shadow); g.addColorStop(0.6, cloth); g.addColorStop(1, shadow);
@@ -218,7 +228,7 @@ export class PassageScene {
         c.beginPath();
         c.moveTo(mx - hwT, yTop); c.lineTo(mx + hwT, yTop);
         c.quadraticCurveTo(mx + hwT + b * 2.2, (yTop + yBot) / 2, mx + hwB + b, yBot);
-        c.quadraticCurveTo(mx, yBot + b * 0.9, mx - hwB + b * 0.3, yBot);
+        c.quadraticCurveTo(mx, yBot + Math.abs(b) * 0.9, mx - hwB + b * 0.3, yBot);
         c.quadraticCurveTo(mx - hwT + b * 1.2, (yTop + yBot) / 2, mx - hwT, yTop);
         c.fill();
         c.strokeStyle = seam; c.lineWidth = 0.7;
@@ -253,13 +263,15 @@ export class PassageScene {
     }
   }
 
-  private clouds(c: CanvasRenderingContext2D, w: number, yH: number, s: number, t: TimeOfDay, dark: number, wind: number): void {
+  private clouds(c: CanvasRenderingContext2D, w: number, yH: number, s: number, t: TimeOfDay, dark: number, wind: number, along: number): void {
     const v = Math.round((t === 'night' ? 70 : t === 'dusk' ? 200 : 250) - dark * 120);
     c.fillStyle = t === 'dusk' && !dark ? 'rgba(255,200,170,0.4)' : `rgba(${v},${v},${v + 6},${0.45 + dark * 0.5})`;
     const n = 7 + Math.round(dark * 10);
     for (let i = 0; i < n; i++) {
       const sz = 30 + ((i * 53) % 50);
-      const x = ((((i * 211) % (w + 300)) - s * (4 + wind * 10) * (0.5 + (i % 3) * 0.3)) % (w + 300) + w + 300) % (w + 300) - 150;
+      // The wind's speed along her course less her own: from astern they overtake her, from ahead they come at her.
+      const drift = (4 + wind * 14) * along - 4;
+      const x = ((((i * 211) % (w + 300)) + s * drift * (0.5 + (i % 3) * 0.3)) % (w + 300) + w + 300) % (w + 300) - 150;
       const y = yH * (0.1 + ((i * 37) % 45) / 100);
       for (let k = 0; k < 4; k++) { c.beginPath(); c.ellipse(x + k * sz * 0.5, y - (k % 2) * sz * 0.18, sz * 0.6, sz * 0.26, 0, 0, Math.PI * 2); c.fill(); }
     }
@@ -277,15 +289,17 @@ export class PassageScene {
     c.lineTo(to, yH); c.closePath(); c.fill();
   }
 
-  private rain(c: CanvasRenderingContext2D, w: number, h: number, k: number, night: boolean): void {
+  private rain(c: CanvasRenderingContext2D, w: number, h: number, k: number, night: boolean, along: number): void {
     const n = Math.round((w * h) / (k >= 1 ? 1100 : 2200));
     if (this.drops.length !== n) this.drops = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, l: 8 + Math.random() * 10 }));
     c.strokeStyle = night ? 'rgba(170,185,205,0.35)' : 'rgba(225,232,240,0.5)'; c.lineWidth = 1;
     c.beginPath();
     for (const d of this.drops) {
-      d.y += 14; d.x -= 4;
-      if (d.y > h) { d.y = -d.l; d.x = Math.random() * (w + 60); }
-      c.moveTo(d.x, d.y); c.lineTo(d.x + d.l * 0.3, d.y - d.l);
+      const dx = 5 * along - 2;                          // slanting downwind
+      d.y += 14; d.x += dx;
+      if (d.y > h) { d.y = -d.l; d.x = Math.random() * (w + 120) - 60; }
+      if (d.x > w + 60) d.x -= w + 120; else if (d.x < -60) d.x += w + 120;
+      c.moveTo(d.x, d.y); c.lineTo(d.x - (dx / 14) * d.l, d.y - d.l);
     }
     c.stroke();
   }
