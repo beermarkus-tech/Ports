@@ -4,7 +4,7 @@
 // and the landfall at the end. Opened by a button only; animated lightly while it's open.
 
 import type { SceneShip, TimeOfDay } from './port-scene';
-import { SKY, WATER, drawShipAt, setFlagWind, setUnderSail, shipDims } from './port-scene-sail';
+import { SKY, WATER, drawShipAt, junkMasts, junkSailShare, setFlagWind, setUnderSail, shipDims } from './port-scene-sail';
 
 export interface PassageInput {
   ship: SceneShip;
@@ -186,9 +186,8 @@ export class PassageScene {
     const belly = (input.weather === 'calm' ? 0.15 : 0.5 + input.wind * 0.7) * m * (closeHauled ? -1 : 1) * (0.6 + 0.4 * Math.abs(along));
     const wf = closeHauled ? 0.72 : Math.abs(along) < 0.35 ? 0.86 : 1;
     if (d.junk) {
-      const masts = d.masts === 2 ? [{ f: 0.48, h: 1 }, { f: 0.8, h: 0.74 }] : [{ f: 0.15, h: 0.55 }, { f: 0.5, h: 1 }, { f: 0.8, h: 0.72 }];
-      for (const mm of masts) {
-        const mx = X(mm.f), H = d.H * mm.h * m, sw = L * (d.masts === 2 ? 0.3 : 0.25) * mm.h * wf;
+      for (const mm of junkMasts(d.masts)) {
+        const mx = X(mm.f) + mm.rake * L * 0.5, H = d.H * mm.h * m, sw = L * junkSailShare(d.masts) * 0.92 * mm.h * wf;
         const top = deck - H * 0.96, bot = deck - H * 0.12;
         c.fillStyle = night ? '#6a4a2e' : '#b0773f';
         c.beginPath();

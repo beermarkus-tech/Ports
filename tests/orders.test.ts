@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ActionError, advance, clearOrders, isReady, needsDecision, newGame, setOrders, shipsNeedingDecision,
+  ActionError, ORDERS, advance, clearOrders, isReady, needsDecision, newGame, setOrders, shipsNeedingDecision,
 } from '../src/sim/game';
 import type { GameState } from '../src/sim/types';
 
@@ -119,7 +119,11 @@ describe('standing orders', () => {
     expect(ship(g).voyage?.to).toBe('istanbul');
   });
 
-  it('fills spare space with cargo for later ports on its route', () => {
+  it('fills spare space with cargo for later ports on its route (when switched on)', () => {
+    // Off by default since build 102 (it cost the captains money); the mechanism still works.
+    const was = ORDERS.loadLater;
+    (ORDERS as { loadLater: boolean }).loadLater = true;
+    try {
     let g = newGame(5);
     const toNY = { id: 9001, good: 'machinery', tons: 500, origin: 'rotterdam', dest: 'newyork', pay: 500_000, deadline: 60, postedDay: 0 };
     const toLagos = { id: 9002, good: 'cars', tons: 500, origin: 'rotterdam', dest: 'lagos', pay: 300_000, deadline: 120, postedDay: 0 };
@@ -129,6 +133,7 @@ describe('standing orders', () => {
     const ids = ship(g).cargo.map((c) => c.id);
     expect(ids).toContain(9001);
     expect(ids).toContain(9002);
+    } finally { (ORDERS as { loadLater: boolean }).loadLater = was; }
   });
 
   it('refuses a route without two different ports', () => {

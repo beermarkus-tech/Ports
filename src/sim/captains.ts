@@ -23,6 +23,8 @@ export const CAPTAIN_TUNING = {
   severanceMonths: 1,
   /** Service bookings come through this much more often in a captain's home region. */
   homeBookingBoost: 1.5,
+  /** ... and with an experienced captain: the merchants know and trust him. */
+  skillBooking: { 1: 1, 2: 1.1, 3: 1.25 } as Record<1 | 2 | 3, number>,
 };
 
 const FIRST = ['Anna', 'Bjorn', 'Carlos', 'Dana', 'Elif', 'Femi', 'Grace', 'Hiro', 'Ines', 'Jonas', 'Kofi', 'Lena', 'Marco', 'Nadia',

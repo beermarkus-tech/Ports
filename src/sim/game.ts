@@ -582,8 +582,11 @@ export const ORDERS = {
    * Below that the ship waits for better offers (a soft rule: see maxIdleDays).
    */
   worthUpkeepShare: 1,
-  /** Fill spare space with cargo for later ports on the route (best-pay mode). */
-  loadLater: true,
+  /**
+   * Fill spare space with cargo for later ports on the route (best-pay mode). Off: measured over
+   * several years it tied up the hold and cost the captains who did it (★★, ★★★) a third of their earnings.
+   */
+  loadLater: false,
   /**
    * A leg that doesn't even pay its fuel and fees is never sailed: the ship keeps
    * waiting, and after this many days reports back that there's nothing to carry.
@@ -742,7 +745,8 @@ function runOrders(state: GameState, shipId: number, world: World): GameState {
       const t = typeOf(start, world);
       const w = clone(g);
       const cap = captainOf(w, start);
-      const boost = cap && regionOf(start.location) === cap.home ? CAPTAIN_TUNING.homeBookingBoost : 1;
+      // More bookings in his home region, and an experienced captain has the merchants' trust.
+      const boost = (cap && regionOf(start.location) === cap.home ? CAPTAIN_TUNING.homeBookingBoost : 1) * (cap ? CAPTAIN_TUNING.skillBooking[cap.skill] : 1);
       bookServiceCargo(world, w, start.location, o.stops, t.cargoClasses, t.capacity, boost);
       g = w;
     }

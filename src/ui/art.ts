@@ -4,6 +4,7 @@
 // follows light and dark mode.
 
 import type { ShipTypeDef } from '../sim/types';
+import { junkMasts, junkSailShare } from './port-scene-sail';
 
 export type ShipFamily = 'general' | 'bulk' | 'tanker' | 'container' | 'reefer' | 'sail';
 
@@ -20,7 +21,7 @@ export function shipFamily(type: Pick<ShipTypeDef, 'id' | 'cargoClasses'> & { fa
 function lengthFactor(capacity: number, family?: 'sail'): number {
   if (family === 'sail') {
     const t = Math.log(capacity / 80) / Math.log(1100 / 80);
-    return 0.62 + 0.38 * Math.max(0, Math.min(1, t));
+    return 0.4 + 0.6 * Math.max(0, Math.min(1, t));     // a jacht small, a retourschip big
   }
   const t = Math.log(capacity / 3000) / Math.log(45000 / 3000);
   return 0.62 + 0.38 * Math.max(0, Math.min(1, t));
@@ -119,12 +120,17 @@ function sailSideView(type: ShipTypeDef, width: number): string {
   const water = 40;
   const deck = 31;
   const parts: string[] = [];
+  // The great ships carry a third tier of sails (topgallants), and the armed ones show their gunports.
+  const tall = type.id === 'indiaman' || type.id === 'retourschip';
+  const guns = ({ pinas: 5, indiaman: 7, retourschip: 9 } as Record<string, number>)[type.id] ?? 0;
   // Hull: high, rounded stern, sweeping sheer down to a low beak at the bow.
   parts.push(`<path class="hull wood" d="M${x(0)} ${deck - 7} L${x(0.16)} ${deck - 6} Q${x(0.55)} ${deck + 1} ${x(0.92)} ${deck - 2} L${x(1.04)} ${deck - 4}
     L${x(0.97)} ${deck + 1} Q${x(0.93)} ${water + 3} ${x(0.8)} ${water + 4} L${x(0.12)} ${water + 4} Q${x(0.03)} ${water + 2} ${x(0.01)} ${deck + 2} Z"/>`);
   // A painted band along the gunwale, and the stern windows.
   parts.push(`<path class="wale" d="M${x(0.02)} ${deck - 3} L${x(0.16)} ${deck - 2.2} Q${x(0.55)} ${deck + 4.4} ${x(0.95)} ${deck + 1} L${x(0.95)} ${deck + 2.6} Q${x(0.55)} ${deck + 6} ${x(0.16)} ${deck - 0.4} L${x(0.02)} ${deck - 1.2} Z"/>`);
   for (let i = 0; i < 2; i++) parts.push(`<rect class="window" x="${(x0 + (0.035 + i * 0.045) * L).toFixed(1)}" y="${deck - 5.6}" width="${(0.025 * L).toFixed(1)}" height="1.8"/>`);
+  // Gunports along the side, red lids.
+  for (let i = 0; i < guns; i++) parts.push(`<rect class="gunport" x="${(x0 + (0.18 + (i * 0.64) / Math.max(1, guns - 1)) * L).toFixed(1)}" y="${deck + 2.4}" width="2.2" height="1.8"/>`);
   // Bowsprit.
   parts.push(`<line class="spar" x1="${x(0.93)}" y1="${deck - 2}" x2="${x(1.16)}" y2="${deck - 11}"/>`);
   // Masts: main, fore and (on the bigger ships) mizzen, each with courses and topsails.
@@ -132,7 +138,8 @@ function sailSideView(type: ShipTypeDef, width: number): string {
   const masts = big
     ? [{ at: 0.22, h: 0.8, mizzen: true }, { at: 0.5, h: 1 }, { at: 0.76, h: 0.9 }]
     : [{ at: 0.38, h: 1 }, { at: 0.72, h: 0.88 }];
-  const H = 34 * (0.75 + 0.25 * lengthFactor(type.capacity, 'sail'));
+  const H = 34 * (0.6 + 0.4 * lengthFactor(type.capacity, 'sail'));
+
   for (const m of masts) {
     const mx = x0 + m.at * L;
     const top = deck - H * m.h;
@@ -142,7 +149,7 @@ function sailSideView(type: ShipTypeDef, width: number): string {
       // A lateen sail on the mizzen.
       parts.push(`<path class="sail" d="M${(mx - w * 0.55).toFixed(1)} ${(deck - 4).toFixed(1)} L${(mx + w * 0.2).toFixed(1)} ${(top + 2).toFixed(1)} L${(mx + w * 0.25).toFixed(1)} ${(deck - 4).toFixed(1)} Z"/>`);
     }
-    const tiers = m.mizzen ? 1 : 2;
+    const tiers = m.mizzen ? 1 : tall ? 3 : 2;
     const span = (deck - 6 - top) / (m.mizzen ? 2 : tiers);
     for (let t = m.mizzen ? 1 : 0; t < (m.mizzen ? 2 : tiers); t++) {
       const yb = deck - 6 - t * span;
@@ -175,6 +182,8 @@ function sailSideView(type: ShipTypeDef, width: number): string {
  * A junk, bow to the right: a high, overhanging stern with its great rudder, a flat transom bow
  * with an eye painted on it, and battened lug sails of matting, peaked high at the back.
  */
+const JUNK_MASTS: Record<string, number> = { smalljunk: 2, oceanjunk: 3, nanyangjunk: 4, greatjunk: 5 };
+
 function junkSideView(type: ShipTypeDef, width: number): string {
   const lf = lengthFactor(type.capacity, 'sail');
   const L = 128 * lf;
@@ -185,15 +194,14 @@ function junkSideView(type: ShipTypeDef, width: number): string {
   const deck = 31;
   const parts: string[] = [];
   const big = type.capacity >= 250;
-  const H = 34 * (0.75 + 0.25 * lf);
-  // Masts and sails first: the hull's high stern overlaps the mizzen's foot.
-  const masts = big
-    ? [{ at: 0.15, h: 0.55, rake: -0.02 }, { at: 0.5, h: 1, rake: 0 }, { at: 0.8, h: 0.72, rake: 0.05 }]
-    : [{ at: 0.48, h: 1, rake: 0 }, { at: 0.8, h: 0.74, rake: 0.05 }];
+  const H = 34 * (0.6 + 0.4 * lf);
+  // Masts and sails first: the hull's high stern overlaps the mizzen's foot. Junks carried 2 to 5 masts.
+  const nMasts = JUNK_MASTS[type.id] ?? (big ? 3 : 2);
+  const masts = junkMasts(nMasts).map((mm) => ({ at: mm.f, h: mm.h, rake: mm.rake }));
   for (const m of masts) {
     const mx = X(m.at), top = deck - H * m.h, tx = mx + m.rake * L;
     parts.push(`<line class="mast" x1="${mx.toFixed(1)}" y1="${deck}" x2="${tx.toFixed(1)}" y2="${(top - 2).toFixed(1)}"/>`);
-    const w = L * (big ? 0.27 : 0.33) * m.h;
+    const w = L * junkSailShare(nMasts) * m.h;
     // The sail hangs mostly abaft the mast: a boom along the foot, a yard peaked up aft, a fanned leech.
     const fb: [number, number] = [mx + w * 0.28, deck - 4], ab: [number, number] = [mx - w * 0.68, deck - 4.5];
     const ft: [number, number] = [tx + w * 0.22, top + 2.5], at: [number, number] = [tx - w * 0.62, top - 2.5];

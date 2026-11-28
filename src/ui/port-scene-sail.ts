@@ -39,8 +39,8 @@ const DIMS: Record<string, Dims> = {
   retourschip: { L: 50, D: 10.4, d0: 2.2, d1: 5.8, H: 46, masts: 3, guns: 12 },
   smalljunk: { L: 20, D: 4.2, d0: 1, d1: 2.3, H: 15, masts: 2, guns: 0, junk: true },
   oceanjunk: { L: 28, D: 5.6, d0: 1.3, d1: 3.2, H: 22, masts: 3, guns: 0, junk: true },
-  nanyangjunk: { L: 34, D: 6.6, d0: 1.5, d1: 3.8, H: 27, masts: 3, guns: 0, junk: true },
-  greatjunk: { L: 44, D: 8.4, d0: 1.9, d1: 4.8, H: 34, masts: 3, guns: 0, junk: true },
+  nanyangjunk: { L: 34, D: 6.6, d0: 1.5, d1: 3.8, H: 27, masts: 4, guns: 0, junk: true },
+  greatjunk: { L: 44, D: 8.4, d0: 1.9, d1: 4.8, H: 34, masts: 5, guns: 0, junk: true },
 };
 function dimsFor(s: SceneShip): Dims {
   return DIMS[s.typeId] ?? { L: 30, D: 6, d0: 1.4, d1: 3.4, H: 30, masts: 3, guns: 0 };
@@ -844,15 +844,13 @@ function drawJunk(c: CanvasRenderingContext2D, s: SceneShip, d: Dims, x0: number
   const red = night ? '#4e1e18' : shade('#a8382b', -0.15 * wear);
   c.save();
   if (o.faded) c.globalAlpha = 0.55;
-  const masts = d.masts === 2
-    ? [{ f: 0.48, h: 1, rake: 0 }, { f: 0.8, h: 0.74, rake: 0.05 }]
-    : [{ f: 0.15, h: 0.55, rake: -0.02 }, { f: 0.5, h: 1, rake: 0 }, { f: 0.8, h: 0.72, rake: 0.05 }];
+  const masts = junkMasts(d.masts);
   for (const mast of masts) {
     const mx = X(mast.f), H = d.H * mast.h * m, tx = mx + mast.rake * L, baseY = deck + D * 0.2;
     c.strokeStyle = ink; c.lineWidth = Math.max(1, 0.55 * m * (mast.h + 0.2));
     c.beginPath(); c.moveTo(mx, baseY); c.lineTo(tx, deck - H); c.stroke();
     // The lowered sail: its battens stacked on the boom, mostly abaft the mast.
-    const w = d.L * (d.masts === 2 ? 0.33 : 0.27) * mast.h * m;
+    const w = d.L * junkSailShare(d.masts) * mast.h * m;
     const bx0 = mx - w * 0.68, bx1 = mx + w * 0.28, by = deck - D * 0.35 - 0.6 * m;
     const stack = Math.max(1.2 * m, H * 0.12);
     c.fillStyle = night ? '#4a3024' : shade('#b8673a', -0.12 * wear);
@@ -967,3 +965,13 @@ export function shipDims(s: SceneShip): { L: number; D: number; H: number; masts
 export function drawShipAt(c: CanvasRenderingContext2D, s: SceneShip, x0: number, keelY: number, m: number, t: TimeOfDay): void {
   drawShip(c, s, dimsFor(s), x0, keelY, m, t, { faded: false, cutaway: false });
 }
+
+/** A junk's masts by their number (2 to 5, as junks were rigged): where along the hull, height, rake. */
+export function junkMasts(n: number): { f: number; h: number; rake: number }[] {
+  if (n <= 2) return [{ f: 0.48, h: 1, rake: 0 }, { f: 0.8, h: 0.74, rake: 0.05 }];
+  if (n === 3) return [{ f: 0.15, h: 0.55, rake: -0.02 }, { f: 0.5, h: 1, rake: 0 }, { f: 0.8, h: 0.72, rake: 0.05 }];
+  if (n === 4) return [{ f: 0.1, h: 0.5, rake: -0.03 }, { f: 0.4, h: 1, rake: 0 }, { f: 0.66, h: 0.84, rake: 0.03 }, { f: 0.88, h: 0.58, rake: 0.07 }];
+  return [{ f: 0.07, h: 0.45, rake: -0.03 }, { f: 0.3, h: 0.82, rake: -0.01 }, { f: 0.5, h: 1, rake: 0 }, { f: 0.7, h: 0.84, rake: 0.03 }, { f: 0.9, h: 0.56, rake: 0.07 }];
+}
+/** The width of a junk's sail, by how many masts share the hull. */
+export const junkSailShare = (n: number): number => (n <= 2 ? 0.33 : n === 3 ? 0.27 : n === 4 ? 0.21 : 0.17);
