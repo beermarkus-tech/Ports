@@ -575,7 +575,7 @@ export const ORDERS = {
   earningsDays: 90,
   /** With nothing worth carrying, wait up to this many days for offers before sailing anyway (you, then by captain skill). */
   maxIdleDays: 5,
-  idleDaysBySkill: { 1: 1, 2: 2, 3: 1 } as Record<1 | 2 | 3, number>,
+  idleDaysBySkill: { 1: 1, 2: 1, 3: 1 } as Record<1 | 2 | 3, number>,
   /**
    * A leg is worth sailing now if what it adds over waiting (revenue less fuel, fees
    * and canal dues, per day) at least pays this share of the ship's daily upkeep.
@@ -753,11 +753,11 @@ function runOrders(state: GameState, shipId: number, world: World): GameState {
     let idx: number;
     const t = typeOf(start, world);
     const worthPerDay = ORDERS.worthUpkeepShare * t.dailyCost;
-    // Idle days cost upkeep and wages: captains wait little. A veteran waits only when the best on
-    // offer is really poor, and then a day; a green one can't sit still for long either.
+    // Idle days cost upkeep and wages: a captain waits a day at most for cargo that pays the ship's
+    // upkeep (measured: the best rule for every skill). Skill tells in judgement, bookings and victuals.
     const skill = captainOf(g, start)?.skill;
     const maxIdle = skill ? ORDERS.idleDaysBySkill[skill] : ORDERS.maxIdleDays;
-    const bar = skill === 3 ? worthPerDay * 0.5 : worthPerDay;
+    const bar = worthPerDay;
     const canWait = (o.idleDays ?? 0) < maxIdle && cargoKeepsADay(g, shipId, world);
     if (o.mode === 'best') {
       const pick = bestStop(g, shipId, world);
