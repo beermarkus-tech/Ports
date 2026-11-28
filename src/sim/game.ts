@@ -62,7 +62,8 @@ export const RULES = {
   /** The bank lets you go this far below zero before seizing your fleet. */
   overdraftLimit: 50_000,
   /** Daily interest on a negative balance (about 18% a year). */
-  overdraftDailyRate: 0.0005,
+  /** The overdraft at the loan's 8% a year (it was 18%: without bankruptcy that became a debt spiral). */
+  overdraftDailyRate: 0.08 / 365,
   /** Chance per port per day that its ship market turns over. */
   marketTurnover: 1 / 20,
   /** A newly bought ship comes with this share of its bunkers filled. */
@@ -1162,7 +1163,7 @@ export function planVoyage(g: GameState, shipId: number, dest: string, world: Wo
   const strike = strikeAt(g, dest) !== undefined;
   const strikeDays = strike ? ECONOMY.strike.extraDays : 0;
   // Sailing ships go as fast as the season's winds along the route allow.
-  const seaDays = route.nm / (effectiveSpeed(type, ship) * seaFactor(world, g, route.path, g.day, type) * 24);
+  const seaDays = route.nm / (effectiveSpeed(type, ship) * seaFactor(world, g, route.path, g.day, type) * seamanship(g, ship).speed * 24);
   const fuelNeeded = Math.ceil(seaDays * type.fuelPerDay * consumptionFactor(ship));
   const arrive = g.day + seaDays;
   const deliveries = ship.cargo
@@ -1202,10 +1203,18 @@ function breakdownChance(ship: Pick<ShipState, 'condition' | 'age'>, type?: Ship
   return (RULES.breakdownBase + RULES.breakdownPerMissingPoint * (100 - ship.condition)) * breakdownAgeFactor(ship) * rig;
 }
 
+/** A captain's experience at sea (none for a ship under your own command): speed, freight and wear. */
+function seamanship(g: GameState, ship: ShipState): { speed: number; pay: number; wear: number } {
+  const c = captainOf(g, ship);
+  if (!c) return { speed: 1, pay: 1, wear: 1 };
+  return { speed: CAPTAIN_TUNING.skillSpeed[c.skill], pay: CAPTAIN_TUNING.skillPay[c.skill], wear: CAPTAIN_TUNING.skillWear[c.skill] };
+}
+
 /** Work out a voyage's course up front: storms, breakdowns, fuel, wear and timing. */
 function plotVoyage(world: World, g: GameState, ship: ShipState, dest: string, route: Route, canalFees: number): ActiveVoyage {
   const type = typeOf(ship, world);
-  const speed = effectiveSpeed(type, ship) * seaFactor(world, g, route.path, g.day, type);
+  const skill = seamanship(g, ship);
+  const speed = effectiveSpeed(type, ship) * seaFactor(world, g, route.path, g.day, type) * skill.speed;
   // Uncharted water: shoals, reefs and squalls nobody warned you about.
   const risk = 1 + (CHART_TUNING.unchartedRisk - 1) * unchartedShare(world, g, route.path);
   const departDay = g.day;
@@ -1256,7 +1265,7 @@ function plotVoyage(world: World, g: GameState, ship: ShipState, dest: string, r
     fuel -= burn;
     fuelUsed += burn;
     remaining -= dayDistance * frac;
-    condition = Math.max(0, condition - RULES.wearPerDay * frac);
+    condition = Math.max(0, condition - RULES.wearPerDay * frac * skill.wear);
     t += frac;
   }
   return {
@@ -1314,7 +1323,7 @@ function arrive(world: World, g: GameState, ship: ShipState): void {
   ship.cargo = ship.cargo.filter((c) => {
     if (c.dest !== dest) return true;
     const lateDays = v.seaArrivalDay - c.deadline;
-    deliveries.push({ contract: c, paid: Math.round(c.pay * latePayFactor(lateDays)), lateDays: Math.max(0, lateDays) });
+    deliveries.push({ contract: c, paid: Math.round(c.pay * latePayFactor(lateDays) * seamanship(g, ship).pay), lateDays: Math.max(0, lateDays) });
     return false;
   });
   const revenue = deliveries.reduce((s, d) => s + d.paid, 0);

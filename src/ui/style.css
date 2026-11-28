@@ -1096,3 +1096,16 @@ details.fold[open] > summary::before { content: '▾ '; }
 .sc-hold { font-weight: 500; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
 
 .ship-art .gunport { fill: #9a3424; }
+
+/* Where the money goes; the wind on a passage (build 104). */
+.money-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.money-table th { text-align: right; color: var(--muted); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.money-table td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.money-table td:first-child, .money-table th:first-child { text-align: left; }
+.money-table .neg { color: var(--bad); }
+.money-table .pos { color: var(--good); }
+.money-ships { list-style: none; margin: 4px 0 0; padding: 0; }
+.money-ships li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.money-ships .neg { color: var(--bad); } .money-ships .pos { color: var(--good); }
+.plan-wind { font-size: 12.5px; color: var(--warn); margin: 6px 0; }
+.plan-wind.good { color: var(--good); }

@@ -9,7 +9,7 @@
   "bunkerCapacity": 300,
   "dailyCost": 700,
   "sizeFactor": 0.5,
-  "repairCostPerPoint": 1500,
+  "repairCostPerPoint": 700,
   "newPrice": 700000,
   "cargoClasses": [
    "bulk",
@@ -27,7 +27,7 @@
   "bunkerCapacity": 420,
   "dailyCost": 1100,
   "sizeFactor": 0.8,
-  "repairCostPerPoint": 2200,
+  "repairCostPerPoint": 1100,
   "newPrice": 1700000,
   "cargoClasses": [
    "bulk",
@@ -45,7 +45,7 @@
   "bunkerCapacity": 630,
   "dailyCost": 1600,
   "sizeFactor": 1.0,
-  "repairCostPerPoint": 2800,
+  "repairCostPerPoint": 1600,
   "newPrice": 2700000,
   "cargoClasses": [
    "bulk",
@@ -63,7 +63,7 @@
   "bunkerCapacity": 1260,
   "dailyCost": 1800,
   "sizeFactor": 1.0,
-  "repairCostPerPoint": 3000,
+  "repairCostPerPoint": 1800,
   "newPrice": 3200000,
   "cargoClasses": [
    "bulk",
@@ -81,7 +81,7 @@
   "bunkerCapacity": 2520,
   "dailyCost": 2200,
   "sizeFactor": 1.6,
-  "repairCostPerPoint": 4500,
+  "repairCostPerPoint": 2200,
   "newPrice": 6200000,
   "cargoClasses": [
    "bulk",
@@ -99,7 +99,7 @@
   "bunkerCapacity": 3780,
   "dailyCost": 2800,
   "sizeFactor": 2.0,
-  "repairCostPerPoint": 6000,
+  "repairCostPerPoint": 2800,
   "newPrice": 9800000,
   "cargoClasses": [
    "bulk",
@@ -117,7 +117,7 @@
   "bunkerCapacity": 320,
   "dailyCost": 700,
   "sizeFactor": 0.55,
-  "repairCostPerPoint": 1400,
+  "repairCostPerPoint": 700,
   "newPrice": 650000,
   "cargoClasses": [
    "bulk",
@@ -136,7 +136,7 @@
   "bunkerCapacity": 560,
   "dailyCost": 1150,
   "sizeFactor": 0.85,
-  "repairCostPerPoint": 2100,
+  "repairCostPerPoint": 1150,
   "newPrice": 1750000,
   "cargoClasses": [
    "bulk",
@@ -155,7 +155,7 @@
   "bunkerCapacity": 1000,
   "dailyCost": 1900,
   "sizeFactor": 1.1,
-  "repairCostPerPoint": 2900,
+  "repairCostPerPoint": 1900,
   "newPrice": 3000000,
   "cargoClasses": [
    "bulk",
@@ -174,7 +174,7 @@
   "bunkerCapacity": 2600,
   "dailyCost": 2400,
   "sizeFactor": 1.7,
-  "repairCostPerPoint": 4600,
+  "repairCostPerPoint": 2400,
   "newPrice": 7000000,
   "cargoClasses": [
    "bulk",

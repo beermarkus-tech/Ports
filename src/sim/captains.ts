@@ -25,6 +25,10 @@ export const CAPTAIN_TUNING = {
   homeBookingBoost: 1.5,
   /** ... and with an experienced captain: the merchants know and trust him. */
   skillBooking: { 1: 1, 2: 1.1, 3: 1.25 } as Record<1 | 2 | 3, number>,
+  /** What experience is worth at sea: better freight rates, faster passages, less wear on the ship. */
+  skillPay: { 1: 1, 2: 1.05, 3: 1.1 } as Record<1 | 2 | 3, number>,
+  skillSpeed: { 1: 1, 2: 1.03, 3: 1.06 } as Record<1 | 2 | 3, number>,
+  skillWear: { 1: 1, 2: 0.85, 3: 0.7 } as Record<1 | 2 | 3, number>,
 };
 
 const FIRST = ['Anna', 'Bjorn', 'Carlos', 'Dana', 'Elif', 'Femi', 'Grace', 'Hiro', 'Ines', 'Jonas', 'Kofi', 'Lena', 'Marco', 'Nadia',

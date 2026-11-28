@@ -1,7 +1,7 @@
 import './ui/style.css';
 import { activeEvents, areaMarket, closedCanals, priceLevel, routeFor } from './sim/economy';
 import { logSource, moonPhase, nearestPort, placeWords, pointAlong, shipsLog, windWords, type LogEntry } from './sim/passage';
-import { monthOf as windMonth, windAt, windFactor } from './sim/wind';
+import { monthOf as windMonth, routeWind, windAt, windFactor } from './sim/wind';
 import { PassageScene, type PassageInput } from './ui/passage-scene';
 import { CHART_TUNING, chartOffers, fogFor, isCharted, wantedGoods } from './sim/charts';
 import { bestKnownMarkets, buyPrice, goodsBuyQuote, goodsSaleQuote, hasTrade, priceNews, saleFactor, type PriceNews } from './sim/trade';
@@ -19,7 +19,7 @@ import {
   SHIP_TUNING, consumptionFactor, effectiveSpeed, exportsFor, fleetValue, legTrade, maxLoan, netWorth, quotePurchase, saleValue,
   stateValue,
 } from './sim/ships';
-import type { Captain, Contract, GameState, PremiumKind, ShipOffer, ShipState, ShipTypeDef, VoyageReport } from './sim/types';
+import type { Captain, Contract, GameState, MonthBook, PremiumKind, ShipOffer, ShipState, ShipTypeDef, VoyageReport } from './sim/types';
 import { currentEra, currentHouse, getWorld, setEra } from './sim/world';
 import { currentChapter, guideChapters, updateGuide, type GuideChapter } from './sim/guide';
 import { BUILDINGS, SETTLEMENT_TUNING, SITES, STAGE_NAMES, bringList, sawmillResting, stageGoals, storeGoods, warehouseRoom, warehoused, workshopsResting, buildDays, cannotBuild, count as bcount, eats, foodDays, grows, housing, nextStageNeeds, siteOf, roomFor, storeRoom, stored, willing, yardStored, fish, STAGES, dues, jobs, making as makingNow, products, staffed } from './sim/settlement';
@@ -2303,7 +2303,7 @@ class App {
           <button class="btn small" data-action="repay" data-amount="100000" ${g.loan > 0 && g.cash > 0 ? '' : 'disabled'}>Repay<span>${money(Math.min(100_000, g.loan, Math.max(0, g.cash)))}</span></button>
           <button class="btn small" data-action="repay" data-amount="all" ${g.loan > 0 && g.cash > 0 ? '' : 'disabled'}>Repay all<span>${money(Math.min(g.loan, Math.max(0, g.cash)))}</span></button>
         </div>
-        <details class="fold"><summary>How the bank works</summary><p class="hint">If you run short of cash, the bank automatically extends this loan up to the limit. Beyond that you go into the red on an overdraft at 18% a year, with no end: ${isSail() ? 'victuals' : 'fuel'} and repairs are always to be had on credit, so no ship is ever stuck. Ships, goods and buildings need cash or credit (the loan plus ${money(RULES.overdraftLimit)} of overdraft).</p></details>
+        <details class="fold"><summary>How the bank works</summary><p class="hint">If you run short of cash, the bank automatically extends this loan up to the limit. Beyond that you go into the red on an overdraft, at the same 8% a year, with no end: ${isSail() ? 'victuals' : 'fuel'} and repairs are always to be had on credit, so no ship is ever stuck. Ships, goods and buildings need cash or credit (the loan plus ${money(RULES.overdraftLimit)} of overdraft).</p></details>
       </section>`;
     if (part === 'bank') return bank;
     return `
@@ -2646,10 +2646,59 @@ class App {
           <div><strong>${gameDate(g.day + total)}</strong><span>ready</span></div>
         </div>
         ${plan.route.canals.length ? `<p class="hint">Via the ${plan.route.canals.map((c) => world.canals[c].name).join(' and ')}.</p>` : ''}
+        ${this.windLine(plan)}
         ${urgent.length ? `<p class="plan-warn">${urgent.map(esc).join(' ')}</p>` : ''}
         ${calls}
         ${sailButton}
       </section>`;
+  }
+
+  /** Where the money goes: last month and this month by kind, and each ship's last 90 days, worst first. */
+  private moneyCard(): string {
+    const g = this.g;
+    const books = g.books ?? [];
+    const now = monthOf(g.day);
+    const cur = books.find((b) => b.m === now), last = books.find((b) => b.m === now - 1);
+    if (!cur && !last) return '';
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const kinds: [string, (b: MonthBook) => number][] = [
+      ['Freight', (b) => b.revenue], ['Own trade (profit)', (b) => b.trade ?? 0],
+      [isSail() ? 'Victuals' : 'Fuel', (b) => -b.fuel], ['Upkeep', (b) => -b.upkeep], ["Captains' wages", (b) => -(b.wages ?? 0)],
+      ['Repairs', (b) => -b.repairs], ['Port fees and dues', (b) => -b.fees], ['Incidents at sea', (b) => -b.incidents],
+      ['Interest', (b) => -b.interest], ['Settlement', (b) => -(b.settlement ?? 0)],
+    ];
+    const val = (b: MonthBook | undefined, f: (b: MonthBook) => number) => (b ? f(b) : 0);
+    const rows = kinds.filter(([, f]) => val(cur, f) || val(last, f))
+      .sort((a, b) => (val(last, a[1]) + val(cur, a[1])) - (val(last, b[1]) + val(cur, b[1])))
+      .map(([label, f]) => `<tr><td>${label}</td><td class="${val(last, f) < 0 ? 'neg' : ''}">${last ? compactMoney(val(last, f)) : '—'}</td><td class="${val(cur, f) < 0 ? 'neg' : ''}">${cur ? compactMoney(val(cur, f)) : '—'}</td></tr>`).join('');
+    const result = (b: MonthBook | undefined) => (b ? kinds.reduce((s, [, f]) => s + f(b), 0) : 0);
+    const res = (b: MonthBook | undefined) => `<td class="${result(b) < 0 ? 'neg' : 'pos'}"><strong>${b ? compactMoney(result(b)) : '—'}</strong></td>`;
+    const ships = g.fleet.map((s) => ({ s, net: (s.earnings ?? []).filter((e) => e.day > g.day - 90).reduce((a, e) => a + e.net, 0) - (captainOf(g, s)?.wage ?? 0) * 3 }))
+      .sort((a, b) => a.net - b.net)
+      .map(({ s, net }) => `<li><span>${esc(s.name)} <span class="sub">${esc(typeOf(s).name.toLowerCase())}${captainOf(g, s) ? ` · Captain ${esc(captainOf(g, s)!.name)}` : ''}</span></span><b class="${net < 0 ? 'neg' : 'pos'}">${compactMoney(net)}</b></li>`).join('');
+    return `<section class="card money-card">
+      <h3>Where the money goes</h3>
+      <div class="scroll"><table class="money-table"><thead><tr><th></th><th>${last ? MONTHS[last.m % 12] : 'Last month'}</th><th>${MONTHS[now % 12]} so far</th></tr></thead>
+        <tbody>${rows}</tbody><tfoot><tr><td><strong>Result</strong></td>${res(last)}${res(cur)}</tr></tfoot></table></div>
+      ${ships ? `<h4>Each ship, last 90 days</h4><p class="sub">Her legs after upkeep, ${isSail() ? 'victuals' : 'fuel'} and fees, less the captain's wages; worst first.</p><ul class="money-ships">${ships}</ul>` : ''}
+    </section>`;
+  }
+
+  /** The wind on a passage now, against the best season for it (Age of Sail). */
+  private windLine(plan: VoyagePlan): string {
+    if (!isSail()) return '';
+    const ship = this.ship();
+    const rig = rigOf(ship);
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const f = (day: number) => routeWind(world, plan.route.path, day, rig);
+    const nowF = f(this.g.day);
+    // The best month in the coming year, and when it starts.
+    let best = nowF, bestAt = 0;
+    for (let k = 1; k < 12; k++) { const x = f(this.g.day + k * 30.4); if (x > best + 0.01) { best = x; bestAt = k; } }
+    const share = nowF / best;
+    if (share >= 0.93) return `<p class="plan-wind good">⛵ A fair wind for it this time of year.</p>`;
+    const month = MONTHS[windMonth(world, this.g.day + bestAt * 30.4)];
+    return `<p class="plan-wind">⛵ Against the wind this time of year: about ${Math.round((1 - share) * 100)}% slower than in the best season (from ${month}).</p>`;
   }
 
   /** Company: money at a glance, the bank, the books; the guide, achievements, record and log. */
@@ -2658,6 +2707,7 @@ class App {
     const cell = (label: string, value: string, cls = '') => `<div class="sg ${cls}"><span>${label}</span><b>${value}</b></div>`;
     return `<div class="ship-head"><div class="sh-name"><h2>${esc(g.company ?? 'Your company')}</h2><span>${gameDate(g.day)}</span></div>
       <div class="sh-gauges">${cell('Cash', compactMoney(g.cash), g.cash < 0 ? 'bad' : 'money')}${cell('Worth', compactMoney(netWorth(g, world)))}${cell('Loan', compactMoney(g.loan))}</div></div>
+      ${this.moneyCard()}
       ${this.shipTab('bank')}
       ${this.companyCard()}
       ${this.logTab()}`;
