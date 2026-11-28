@@ -6,72 +6,101 @@ build log and move items in "Now and next" as work lands.
 
 ## 0. Now and next (read this first)
 
-**State at build 105** (harbour life 75; settlement view 76; live settlement tab 77; weather pace and blending 79; the lighter side panel 80; the harbour lives on while paused 81; Orders reordered, news ticker 82; slim voyage plan card 83; the map fills its box on wide screens 84; the full-yard swap and resting sawmill 85; food shown apart 86; granary, yard and warehouse, salt buyers in Asia 87; best buys for the whole load 88, simpler 89, labelled 90; faster market recovery and captains flag flooded areas 91; big ports absorb more 92; no bankruptcy, victuals and repairs on credit 93; restore from the cloud's earlier versions 94; full screen and a non-destructive Start again 95–96; the passage, first version: ship's log and "Watch her sail" 97). NEXT: the owner's verdict on the passage; then festivals (step 4), settlement pace. The owner wants Orders decluttered further: ask what next. Live at https://beermarkus-tech.github.io/Ports/. 136 tests pass. Working
-branch of the last chat: `ccr-e09247f0-shm8l1`; everything is merged into `main` (main deploys).
-The owner plays the 1650 game (mostly the Chinese house) on an Android device.
+**State at build 105.** Live at https://beermarkus-tech.github.io/Ports/. 151 tests pass
+(`npm test`). Working branch of the last chat: `ccr-bfa84763-vakviw`, everything merged into
+`main` (main deploys). The owner plays the 1650 game, mostly the Chinese house (house
+"Harbour & Sons", settlement at Tamsui), on an Android tablet/phone, at 4× speed.
 
-Done in the last chat (builds 61–73, details in sections 5 and 9): the settlement (charter,
-sites, settlers, stores and yard, buildings, camp → outpost → village → town → open port,
-workshops, own goods, dues; guide chapters 4–7), the Journal tab, fairer own-account trade
-prices, sound pausing in the background, realistic harbour weather and harbour sound, the
-rename to Here Be Dragons, readable buttons. Another chat added cloud saves (builds 68–69).
+### Where we stopped: the owner's company is far in debt, and we don't yet know why
 
-Build 75 (chat on branch `ccr-bfa84763-vakviw`): **harbour life step 2** in the 1650 harbour
-view (src/ui/harbour-life.ts): dockers over a gangway when what's aboard changes (loading,
-selling, unloading on arrival), scaffolding and builders at the settlement's project, other
-merchants' ships warping in to a free edge berth and leaving (also at your settlement once it
-is an open port; junks in East Asia and for the Chinese house), a ferry boat at an anchorage
-(no jetty yet), and now and then a rowing boat crossing. The hold now also shows your own goods.
-Build 76: **look at your settlement from anywhere**: a "🏡 Look at <name>" button in the
-settlement tab opens its harbour picture (main.ts view `'colony'`); a ship of yours lying there
-is shown, otherwise the harbour without one (SceneInput.noShip) and a settlement HUD (stage,
-people, what's being built, weather). Map returns to the map.
+The owner's game (screenshots, June 1685): cash **−Tls 18.3M**, fleet of four junks worth only
+Tls 727k (three ocean junks 320 t, one large ocean junk 550 t), all run by captains. A typical
+month (May 1685, from the new "Where the money goes" card): freight Tls 254k; upkeep 166k,
+interest 125k, victuals 121k, repairs 103k, wages 82k, fees 13k, incidents 13k →
+**result −Tls 349k**. Last 90 days per ship: Ban Hin −239k, Kim Eng −170k, Guan Seng −63k,
+Soon Lee +285k. The owner says all captains have **compact areas** except Guan Seng (the large
+junk, on a lane East/West Africa–Brazil), so "spread the captains, compact areas" was NOT the
+answer. The owner is going to **restore an earlier version from the cloud history** and watch
+whether the debt itself (interest) is what sinks it. The owner also remarked that with this debt
+the house really ought to be bankrupt (bankruptcy was removed in build 93 at the owner's request).
 
-**Next, in the owner's order:**
-1. **The passage** (step 3): a "Watch her sail" button while a ship is at sea (button only, never
-   automatic): side view under sail, heel with the real wind (wind.ts), sky by the hour, moon
-   phase, coasts on the horizon near known land, squalls/storms when voyage incidents happen,
-   landfall; plus a daily ship's log from the real voyage (wind, miles, places passed, incidents),
-   in the Voyage tab and the arrival report; captains' logs in their own voice.
-2. **Festivals** (step 4): Chinese New Year, Lantern, Mid-Autumn; Dutch kermis, St Nicholas.
-3. **Settlement pace**: founding → port should take about four game years; nobody has
-   measured it yet. Tune willingStart/willingPerDay/growth/people needed in SETTLEMENT_TUNING.
-4. Then (agreed ideas): commissions (orders for the settlement's goods), chart workshop,
-   cabinet of curiosities, shipyard (late), family house over generations (with a timeline).
+**The puzzle:** the captain simulation (tools/captain-economy.sim.ts, see below) says one
+captain-run ship in a compact Chinese area earns about **Tls 1.2–1.4M a year** after wages,
+upkeep, repairs and victuals. The owner's ships bring in about Tls 60k of freight a month each,
+roughly a third of what the simulation needs to break even. Things to check next, in order:
+1. **Get the owner's actual save** and run the simulation on it instead of a fresh `newGame()`.
+   Ideas: a "Copy/Export game" button (a file the owner can attach), or read it from the cloud
+   gist (needs the owner's token, only with their explicit consent). This is the key step.
+2. Differences between the simulation and a real game: the simulation runs one ship alone in a
+   fresh world (prices at 1.0); the owner has four captains for years, possibly in neighbouring
+   areas (China/Indies share ports), markets flooded for a long time (recovery is 2 %/day now,
+   was 1 %), events (plague in Canton in the screenshot: 3 extra days, double fees), ship age and
+   condition, the monsoon (headwinds: up to ~60 % slower), uncharted ports, captains' homes.
+3. The ships' freight per month vs. the simulation's: log each leg (revenue, days, empty legs,
+   idle days) for one of the owner's ships.
+4. Then decide with the owner: tune freight/upkeep, and/or the **creditors' settlement** idea
+   (offered, not built): when debt is many times the house's worth for a year, creditors write
+   off part (say half) in return for something real (the best ship, the settlement's dues for some
+   years, or higher wages while the house's name recovers). The owner may also want bankruptcy
+   back in some form; ask.
 
-**The lighter side panel (build 80, owner said yes to all of "A Lighter Sidebar", built at once):**
-four tabs, `Tab = 'orders' | 'settlement' | 'fleet' | 'company'` in main.ts.
-- Orders (ordersTab): shipHead (three gauges), attention() (needs orders / waiting / worn hull),
-  the voyage plan when a destination is picked, "Cargo that fits" (best five, the rest folded;
-  "best per day" tag) with a THREE-WAY SORT TOGGLE the owner asked for (pay per day → total pay →
-  destination, `CONTRACT_SORTS`, saved in deadweight.contractSort), contracts the ship can't take
-  folded, the hold, bestBuys() (top 3 by margin against the best known price; all goods folded),
-  whereTo() (ports for what's aboard; every port folded, destList()), wait buttons, and the ship
-  cards (victuals/careening/the ship) folded, opened by itself under 60% condition.
-- Settlement: four gauges, warnings, landing/loading boxes, "Bring on the next run" (bringList()
-  in settlement.ts, from stageGoals(): two months of food it doesn't grow, timber and tools for the
-  next stage's buildings less the yard, settlers for the room), building now, the next stage as a
-  checklist, "Build next" (up to three goals, possible first), all buildings folded.
-- Fleet: ships, captains, ships for sale (affordable as cards, the rest in one folded table).
-- Company: cash/worth/loan, bank, books, then the guide, achievements, record and log.
-Explanations moved into folds (`fold()` keeps them open across redraws by data-key). Guide hints
-name the new tabs. The proposal's mock-up: section 10.
+### What was done in this chat (builds 75–105; details in section 9)
+- Harbour life (75), look at your settlement from anywhere (76), live settlement tab (77),
+  harbour weather at its own real-time pace with cross-fades (79) and going on while paused (81).
+- **The lighter side panel** (80, the "A Lighter Sidebar" proposal): four tabs Orders /
+  settlement / Fleet / Company; Orders in the owner's order (82): ship stats → Where to (with the
+  slim voyage plan card, 83) → Cargo that fits (three-way sort: pay per day / total / destination)
+  → In the hold → Best buys (whole-load estimate, profit in thousands, 88–90) → the rest →
+  Under your command; the tapped section stays put on screen; world news as a ticker over the map.
+- Map fills its box on wide screens (84); full screen (manifest + ⛶ button, 95); "Start again"
+  never wipes a game (96); cloud history: restore a game from an earlier gist version (94).
+- Settlement: granary / yard / warehouse with their own room (87), swap timber↔tools at the jetty
+  when the yard is full, sawmill rests at 80 % (85), "Bring on the next run" (80), salt/cured
+  fish/tobacco buyers near the sites that make them (87, tests/buyers.test.ts).
+- **The passage** (97, 101): the ship's log (src/sim/passage.ts) in Orders at sea and in the
+  arrival report; "⛵ Watch her sail" (src/ui/passage-scene.ts): ship under sail, heel, flags and
+  sails and clouds and rain all with the real wind, sky, moon phase, coasts, landfall, storms.
+- Ships look different by type (102): picture size by tonnage, junk masts 2/3/4/5, a third tier
+  and gunports on the great Dutch ships.
+- **Economy** (91–104): markets recover 2 %/day; captains say when their area is flooded (Fleet
+  "!"); port sizes (great ports absorb deliveries); no bankruptcy (victuals and repairs on credit);
+  captains wait at most a day for cargo that pays the upkeep; 1650 wages a third of modern;
+  big ships' upkeep about halved; "load for later ports" off; experienced captains: more bookings,
+  freight +5/10 %, speed +3/6 %, wear −15/30 %; overdraft at 8 % (was 18 %); repairs at one day's
+  upkeep a point; **"Where the money goes"** card at the top of Company.
 
-**Open offers (the owner hasn't answered; don't build without a yes):** own-account trade for
-★★★ captains; a new app icon to match the name (old chart corner, sea serpent, compass rose);
-a shorter home-screen name if the launcher cuts "Here Be Dragons"; named people and letters at
-the settlement plus small choices (ideas 1–2 of the immersion list); a year's chronicle; an
-ageing chart with sea monsters. Supply runs for the settlement were dropped as less needed once
-it feeds itself (offer again only if asked).
+### The captain simulation (how the numbers above were measured)
+`tools/captain-economy.sim.ts` (not part of `npm test`; it takes minutes). Copy it to
+`tests/zz-econ.test.ts`, run `npx vitest run tests/zz-econ.test.ts --reporter=verbose`, read the
+`S ` lines, delete the copy. It hires a captain of each skill on one ship, assigns an area or lane,
+and steps the game like the UI does (never past the next ship event; reports taken), 3 seeds × 2
+years, victuals aboard valued at their price. IMPORTANT: advancing a whole year in one
+`advance(g, 365)` call skips the captains' turns and gives nonsense. Last results (build 104):
+fluyt China ★ +1.22M / ★★ +1.31M / ★★★ +1.39M a year; great junk China–Indies lane +1.97M /
++1.64M / +1.92M; fluyt North Sea +0.25M / +0.36M / +0.39M. Dutch big ships on the North Sea and
+on the North Sea–Indies lane still lose (too little freight to fill 800–1,100 t): open.
 
-**Cloud saves:** built and live, but not yet tried with a real token. The owner was given the
-links (https://github.com/settings/tokens/new?scopes=gist&description=Deadweight) and steps
-(☰ Your games → Cloud saves, same token on each device). If it fails, ask for the exact message.
+### Next, in the owner's order (after the debt question)
+1. **Festivals** (step 4 of the immersion plan): Chinese New Year, Lantern, Mid-Autumn; Dutch
+   kermis, St Nicholas.
+2. **Settlement pace**: founding → port should take about four game years; not measured yet.
+3. Trim Orders further (the owner found it cluttered; the voyage card is done) and the Fleet tab.
+4. Then (agreed ideas): commissions, chart workshop, cabinet of curiosities, shipyard (late),
+   family house over generations.
+
+**Open offers (don't build without a yes):** the creditors' settlement (above); own-account
+trade for ★★★ captains; a new app icon; a shorter home-screen name; named people and letters at
+the settlement; a year's chronicle; an ageing chart with sea monsters.
+
+**Owner's standing preferences (this chat):** no toasts in the way (they now sit at the top and
+let taps through); no automatic views (the passage only by button); the clock pauses on decisions;
+show money in thousands (ƒ318k); keep explanations behind folds; Orders order as above.
+
+**Cloud saves:** in use by the owner (the token works); "Earlier versions…" restored a game once.
 
 **Known facts worth remembering:** captain posts = 2 + net-worth milestones (1M, 5M, 25M, 100M);
-captains carry freight only (no own-account trade) and four in one region share the same
-boards, so spreading them over regions/lanes earns more; a settlement's port opens at 400
-people + customs house; harbour weather is visual only: climate by port and game month, spells by a real-time clock (WEATHER_SECONDS_PER_DAY in main.ts; build 79), storms at your settlement from its news.
+captains carry freight only; a settlement's port opens at 400 people + customs house; harbour
+weather is visual only (real-time spells, WEATHER_SECONDS_PER_DAY in main.ts).
 
 ## 1. What this is
 
