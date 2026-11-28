@@ -13,7 +13,7 @@ import {
   shipsNeedingDecision, takeReport, typeOf, unloadContract, jettisonClaim, jettisonContract, jettisonGoods, voyageProgress, waitInPort, type VoyagePlan,
 } from './sim/game';
 import {
-  createSlot, importSlot, newUid, deleteSlot, removeSlotByUid, listSlots, loadGame, loadSlot, renameSlot, saveGame, setActiveSlot, activeSlot, type SlotInfo,
+  createSlot, importSlot, newUid, deleteSlot, removeSlotByUid, listSlots, loadGame, loadSlot, renameSlot, saveGame, setActiveSlot, activeSlot, exportSlots, type SlotInfo,
 } from './sim/save';
 import {
   SHIP_TUNING, consumptionFactor, effectiveSpeed, exportsFor, fleetValue, legTrade, maxLoan, netWorth, quotePurchase, saleValue,
@@ -975,6 +975,9 @@ class App {
         this.showGames();
         return;
       }
+      case 'slot-export':
+        void this.exportGame(data.id!);
+        return;
       case 'slot-delete': {
         const slot = listSlots().find((x) => x.id === data.id);
         if (slot && confirm(`Delete "${slot.name}"? This can't be undone.`)) deleteSlot(slot.id);
@@ -2660,6 +2663,9 @@ class App {
     const now = monthOf(g.day);
     const cur = books.find((b) => b.m === now), last = books.find((b) => b.m === now - 1);
     if (!cur && !last) return '';
+    // The last three full months together: own trade comes in lumps, a month alone can mislead.
+    const three = books.filter((b) => b.m >= now - 3 && b.m < now);
+    const sum3 = (f: (b: MonthBook) => number) => three.reduce((a, b) => a + f(b), 0);
     const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     const kinds: [string, (b: MonthBook) => number][] = [
       ['Freight', (b) => b.revenue], ['Own trade (profit)', (b) => b.trade ?? 0],
@@ -2668,19 +2674,26 @@ class App {
       ['Interest', (b) => -b.interest], ['Settlement', (b) => -(b.settlement ?? 0)],
     ];
     const val = (b: MonthBook | undefined, f: (b: MonthBook) => number) => (b ? f(b) : 0);
-    const rows = kinds.filter(([, f]) => val(cur, f) || val(last, f))
-      .sort((a, b) => (val(last, a[1]) + val(cur, a[1])) - (val(last, b[1]) + val(cur, b[1])))
-      .map(([label, f]) => `<tr><td>${label}</td><td class="${val(last, f) < 0 ? 'neg' : ''}">${last ? compactMoney(val(last, f)) : '—'}</td><td class="${val(cur, f) < 0 ? 'neg' : ''}">${cur ? compactMoney(val(cur, f)) : '—'}</td></tr>`).join('');
+    const trade = hasTrade(world);
+    const rows = kinds.filter(([label, f]) => val(cur, f) || val(last, f) || sum3(f) || (trade && label.startsWith('Own trade')))
+      .sort((a, b) => sum3(a[1]) + val(cur, a[1]) - (sum3(b[1]) + val(cur, b[1])))
+      .map(([label, f]) => `<tr><td>${label}</td><td class="${val(last, f) < 0 ? 'neg' : ''}">${last ? compactMoney(val(last, f)) : '—'}</td><td class="${val(cur, f) < 0 ? 'neg' : ''}">${cur ? compactMoney(val(cur, f)) : '—'}</td><td class="${sum3(f) < 0 ? 'neg' : ''}">${three.length ? compactMoney(sum3(f)) : '—'}</td></tr>`).join('');
     const result = (b: MonthBook | undefined) => (b ? kinds.reduce((s, [, f]) => s + f(b), 0) : 0);
     const res = (b: MonthBook | undefined) => `<td class="${result(b) < 0 ? 'neg' : 'pos'}"><strong>${b ? compactMoney(result(b)) : '—'}</strong></td>`;
-    const ships = g.fleet.map((s) => ({ s, net: (s.earnings ?? []).filter((e) => e.day > g.day - 90).reduce((a, e) => a + e.net, 0) - (captainOf(g, s)?.wage ?? 0) * 3 }))
+    const r3 = three.reduce((a, b) => a + result(b), 0);
+    const ships = g.fleet.map((s) => {
+      const recent = (s.earnings ?? []).filter((e) => e.day > g.day - 90);
+      const own = recent.filter((e) => e.trade).reduce((a, e) => a + e.net, 0);
+      const legs = recent.filter((e) => !e.trade).reduce((a, e) => a + e.net, 0) - (captainOf(g, s)?.wage ?? 0) * 3;
+      return { s, legs, own, net: legs + own };
+    })
       .sort((a, b) => a.net - b.net)
-      .map(({ s, net }) => `<li><span>${esc(s.name)} <span class="sub">${esc(typeOf(s).name.toLowerCase())}${captainOf(g, s) ? ` · Captain ${esc(captainOf(g, s)!.name)}` : ''}</span></span><b class="${net < 0 ? 'neg' : 'pos'}">${compactMoney(net)}</b></li>`).join('');
+      .map(({ s, legs, own, net }) => `<li><span>${esc(s.name)} <span class="sub">${esc(typeOf(s).name.toLowerCase())}${captainOf(g, s) ? ` · Captain ${esc(captainOf(g, s)!.name)}` : ''}${own ? ` · voyages ${compactMoney(legs)}, own trade ${compactMoney(own)}` : ''}</span></span><b class="${net < 0 ? 'neg' : 'pos'}">${compactMoney(net)}</b></li>`).join('');
     return `<section class="card money-card">
       <h3>Where the money goes</h3>
-      <div class="scroll"><table class="money-table"><thead><tr><th></th><th>${last ? MONTHS[last.m % 12] : 'Last month'}</th><th>${MONTHS[now % 12]} so far</th></tr></thead>
-        <tbody>${rows}</tbody><tfoot><tr><td><strong>Result</strong></td>${res(last)}${res(cur)}</tr></tfoot></table></div>
-      ${ships ? `<h4>Each ship, last 90 days</h4><p class="sub">Her legs after upkeep, ${isSail() ? 'victuals' : 'fuel'} and fees, less the captain's wages; worst first.</p><ul class="money-ships">${ships}</ul>` : ''}
+      <div class="scroll"><table class="money-table"><thead><tr><th></th><th>${last ? MONTHS[last.m % 12] : 'Last month'}</th><th>${MONTHS[now % 12]} so far</th><th>Last 3 months</th></tr></thead>
+        <tbody>${rows}</tbody><tfoot><tr><td><strong>Result</strong></td>${res(last)}${res(cur)}<td class="${r3 < 0 ? 'neg' : 'pos'}"><strong>${three.length ? compactMoney(r3) : '—'}</strong></td></tr></tfoot></table></div>
+      ${ships ? `<h4>Each ship, last 90 days</h4><p class="sub">Her voyages after upkeep, ${isSail() ? 'victuals' : 'fuel'} and fees, less the captain's wages${trade ? ', plus the profit on goods of your own she sold (from build 108 on)' : ''}; worst first.</p><ul class="money-ships">${ships}</ul>` : ''}
     </section>`;
   }
 
@@ -2809,6 +2822,7 @@ class App {
           ${x.id === current ? '<button class="btn small primary" data-action="close-games">Back to it</button>'
             : `<button class="btn small primary" data-action="slot-open" data-id="${x.id}">Open</button>`}
           <button class="btn small ghost" data-action="slot-rename" data-id="${x.id}">Rename</button>
+          <button class="btn small ghost" data-action="slot-export" data-id="${x.id}" title="Save this game as a file, to keep or to send">Export</button>
           ${x.id === current ? '' : `<button class="btn small ghost" data-action="slot-delete" data-id="${x.id}">Delete</button>`}
         </div>
       </li>`).join('');
@@ -2830,6 +2844,36 @@ class App {
       ${this.cloudCard()}
       <button class="btn ghost wide" data-action="close-games">Close</button>`;
     $('#modal').hidden = false;
+  }
+
+  /**
+   * A saved game as a file: shared (Android's share sheet, e.g. straight into a chat) where the
+   * browser can, otherwise downloaded. The file holds the game exactly as it is stored.
+   */
+  private async exportGame(id: string): Promise<void> {
+    if (id === activeSlot()) saveGame(this.g);
+    const entry = exportSlots().find((e) => e.info.id === id);
+    if (!entry) { this.toast('That game could not be read.', 'bad'); return; }
+    const when = new Date().toISOString().slice(0, 10);
+    const safe = entry.info.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || 'game';
+    const name = `here-be-dragons-${safe}-${when}.json`;
+    const text = JSON.stringify({ app: 'here-be-dragons', exported: new Date().toISOString(), build: BUILD.number, info: entry.info, game: JSON.parse(entry.json) });
+    const file = new File([text], name, { type: 'application/json' });
+    const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
+    try {
+      if (nav.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: entry.info.name });
+        return;
+      }
+    } catch (e) {
+      if ((e as DOMException)?.name === 'AbortError') return;      // the player closed the share sheet
+    }
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    this.toast(`Saved ${name} to your downloads.`, 'good');
   }
 
   private suggestName(slots: SlotInfo[]): string {

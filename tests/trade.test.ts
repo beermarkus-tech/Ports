@@ -63,6 +63,8 @@ describe('trade on your own account (Age of Sail)', () => {
     const cash = g.cash;
     g = sellGoods(g, g.fleet[0].id, 'pepper');
     expect(g.cash - cash).toBe(q.total);
+    // The profit shows in the ship's own figures, marked as trade.
+    expect(g.fleet[0].earnings!.at(-1)).toMatchObject({ net: q.total, trade: true });
   });
 
   it('news from a port a day or two away is a day or two old', () => {

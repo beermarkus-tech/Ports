@@ -1,7 +1,7 @@
 # Here Be Dragons: handover and progress log
 
 The single document to read before continuing work, in any chat or account.
-Last updated at **build 106** (28 Nov 2026). Keep this file current: add to the
+Last updated at **build 108** (28 Nov 2026). Keep this file current: add to the
 build log and move items in "Now and next" as work lands.
 
 ## 0. Now and next (read this first)
@@ -10,6 +10,26 @@ build log and move items in "Now and next" as work lands.
 (`npm test`). Working branch of the last chat: `ccr-bfa84763-vakviw`, everything merged into
 `main` (main deploys). The owner plays the 1650 game, mostly the Chinese house (house
 "Harbour & Sons", settlement at Tamsui), on an Android tablet/phone, at 4× speed.
+
+### Latest (builds 107–108, the chat on branch `ccr-e09247f0-shm8l1`)
+- The owner restored an earlier game (1 Jul 1676: cash Tls 6.66M, loan only 194k). June there:
+  freight 226k vs upkeep 218k, wages 73k, victuals 55k, fees 12k → **−113k with almost no
+  interest**. So the debt is NOT the cause: captain-run freight doesn't cover running costs;
+  the owner's own-account trading carries the house. Per ship (90 days): Soon Lee (China seas)
+  +205k, Guan Seng ≈ +16k, Kim Eng (Indies) −75k, Ban Hin (Persia & India) −212k.
+- Captains never leave their area (o.stops = the area's charted ports; repairs where they
+  are). What differs is region size: average leg China Seas & Japan 732 nm (4.7 days),
+  Persia & India 1,149 nm (up to 2,623), East Indies 1,272 nm, East Africa & Arabia 1,666 nm,
+  Guinea & Cape 3,037 nm (2 ports), Brazil 390 nm (2 ports). Long legs = weeks of upkeep and
+  wages per cargo. Candidate fixes to discuss: smaller regions (split India/Indies), pay that
+  covers long legs, or captains preferring short legs.
+- Build 108: the money card shows **Own trade** always (1650) and a **Last 3 months** column;
+  each ship's 90 days now include the profit of goods she sold (ship.earnings with `trade:
+  true`, from build 108 on) shown as "voyages X, own trade Y". **Export** button per game in
+  ☰ Your games: shares (Android share sheet) or downloads `here-be-dragons-<name>-<date>.json`
+  = {app, exported, build, info (SlotInfo), game (the stored GameState)}. To analyse one:
+  `setEra(f.info.era, f.info.house); const g = migrate(f.game)` then step it like the captain
+  simulation (never advance a whole year in one call). The owner was asked to send an export.
 
 ### Where we stopped: the owner's company is far in debt, and we don't yet know why
 
@@ -620,6 +640,10 @@ Check `vite-plugin-pwa` precache size limits after adding it.
 | 103 | Every captain waits at most a day, for cargo that pays the ship's upkeep (ORDERS.idleDaysBySkill all 1, bar = upkeep): measured, the ★ captains' rule earned most; the ★★★ "half the upkeep is enough" rule sailed with poor cargo. Skill now tells only in judgement (no misjudging), bookings (×1.1/×1.25) and victuals. All built in build 104 |
 | 104 | Five economy fixes (owner: yes to all): the overdraft at the loan's 8% (RULES.overdraftDailyRate; it was 18%, a debt spiral without bankruptcy); 1650 repairs at a day's upkeep a point (sail/ships.json repairCostPerPoint = dailyCost, about half); "Where the money goes" at the top of Company (last month and this month so far by kind, largest costs first, and each ship's last 90 days less her captain's wages, worst first; moneyCard); the wind on the voyage plan (windLine: fair, or how much slower than the best season and from which month, by routeWind); a captain's skill at sea (seamanship(): freight ×1.05/×1.10, speed ×1.03/×1.06, wear ×0.85/×0.70 for ★★/★★★; CAPTAIN_TUNING.skillPay/Speed/Wear). tests/skill.test.ts |
 | 105 | The header under the cash said "Overdraft · limit ƒ50k · 18%/yr": now "Overdraft · 8% a year" from RULES (the limit no longer applies to running costs). The owner's game (screenshot, Chinese house, Aug 1682): −Tls 11.4M, fleet worth Tls 1.26M; two ships laid up (still paying upkeep); three captains on areas reaching Elmina, the Cape and Bandar Abbas lose Tls 130–290k in 90 days, the one near home earns +270k |
+| 106 | Handover: where the other chat stopped (the debt puzzle), the captain simulation |
+| 107 | Handover header date fixed |
+| 108 | Money card: own trade always shown, a Last 3 months column, each ship's own trade in her 90 days; Export a game as a file (share or download) |
+
 
 ## 10. Proposals and artifacts (claude.ai, owner's account)
 

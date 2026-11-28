@@ -117,7 +117,8 @@ export interface ShipState {
   /** A round trip the ship sails by itself (loading, bunkering and docking on the way). */
   orders?: StandingOrders;
   /** Results of recent legs, for the fleet overview. */
-  earnings?: { day: number; net: number }[];
+  /** Her last 90 days: each leg's net, and each own-account sale's profit (`trade`). */
+  earnings?: { day: number; net: number; trade?: boolean }[];
   /** The ship's own books by calendar month (last 24). */
   books?: ShipMonth[];
   /** The hired captain running this ship (it then sails its orders by itself). */

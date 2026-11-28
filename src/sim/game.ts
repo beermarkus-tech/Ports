@@ -1435,6 +1435,8 @@ export function sellGoods(state: GameState, shipId: number, good: string, tons?:
   g.cash += proceeds;
   const profit = proceeds - basis;
   book(g, world, 'trade', profit);
+  // In her own figures too (the money card's "each ship"), apart from her freight.
+  ship.earnings = [...(ship.earnings ?? []).filter((e) => e.day > g.day - ORDERS.earningsDays), { day: g.day, net: profit, trade: true }];
   shipBook(ship, profit >= 0 ? 'revenue' : 'costs', Math.abs(profit), g.day);
   g.stats.revenue += Math.max(0, profit);
   recordSale(world, g, ship.location, good, n);
