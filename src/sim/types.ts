@@ -327,6 +327,8 @@ export interface GameState {
   /** Captains on the payroll, and the ones looking for work. Missing in older saves. */
   captains?: Captain[];
   captainPool?: Captain[];
+  /** 1650 captains' wages already brought down to the Age of Sail level (build 98). */
+  sailWages?: boolean;
   /** The house's settlement (Age of Sail), once founded. */
   settlement?: Settlement;
   /** The guide: steps done (they stay done). Missing until the game first meets the guide. */

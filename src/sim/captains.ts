@@ -11,6 +11,8 @@ export const CAPTAIN_TUNING = {
   baseSlots: 2,
   /** Monthly wage by skill (randomised ±15%). */
   wage: { 1: 18_000, 2: 32_000, 3: 55_000 } as Record<1 | 2 | 3, number>,
+  /** In the Age of Sail a captain costs less than his ship: wages at this share. */
+  sailWageShare: 1 / 3,
   /** How often each skill turns up in the pool. */
   skillWeights: { 1: 4, 2: 4, 3: 2 } as Record<1 | 2 | 3, number>,
   /** Candidates looking for work at any time. */
@@ -40,7 +42,8 @@ export function newCaptain(g: GameState, avoid: string[] = []): Captain {
     if (!avoid.includes(name)) break;
   }
   const skill = pickWeighted(g, [1, 2, 3] as const, (k) => CAPTAIN_TUNING.skillWeights[k]);
-  const wage = Math.round((CAPTAIN_TUNING.wage[skill] * randRange(g, 0.85, 1.15)) / 1000) * 1000;
+  const era = getWorld().era.wind ? CAPTAIN_TUNING.sailWageShare : 1;
+  const wage = Math.round((CAPTAIN_TUNING.wage[skill] * era * randRange(g, 0.85, 1.15)) / 1000) * 1000;
   return { id: g.nextId++, name, skill, wage, home: regions()[randInt(g, 0, regions().length - 1)].id };
 }
 

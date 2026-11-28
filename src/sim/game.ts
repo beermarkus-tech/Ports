@@ -378,6 +378,7 @@ export function newGame(seed: number = Date.now() % 2 ** 31, world: World = getW
     rng: seed | 0,
     day: 0,
     era: world.era.id,
+    ...(world.era.wind ? { sailWages: true } : {}),
     ...(world.era.house ? { house: world.era.house.id } : {}),
     cash: world.era.start.cash,
     loan: 0,
@@ -572,8 +573,9 @@ export const ORDERS = {
   deadlineMargin: 1,
   /** Results kept per ship for the fleet overview, in days. */
   earningsDays: 90,
-  /** With nothing worth carrying, wait up to this many days for offers before sailing anyway. */
+  /** With nothing worth carrying, wait up to this many days for offers before sailing anyway (you, then by captain skill). */
   maxIdleDays: 5,
+  idleDaysBySkill: { 1: 1, 2: 2, 3: 1 } as Record<1 | 2 | 3, number>,
   /**
    * A leg is worth sailing now if what it adds over waiting (revenue less fuel, fees
    * and canal dues, per day) at least pays this share of the ship's daily upkeep.
@@ -747,14 +749,17 @@ function runOrders(state: GameState, shipId: number, world: World): GameState {
     let idx: number;
     const t = typeOf(start, world);
     const worthPerDay = ORDERS.worthUpkeepShare * t.dailyCost;
-    const skill = captainOf(g, start)?.skill ?? 3;
-    const maxIdle = skill === 1 ? 2 : ORDERS.maxIdleDays;
+    // Idle days cost upkeep and wages: captains wait little. A veteran waits only when the best on
+    // offer is really poor, and then a day; a green one can't sit still for long either.
+    const skill = captainOf(g, start)?.skill;
+    const maxIdle = skill ? ORDERS.idleDaysBySkill[skill] : ORDERS.maxIdleDays;
+    const bar = skill === 3 ? worthPerDay * 0.5 : worthPerDay;
     const canWait = (o.idleDays ?? 0) < maxIdle && cargoKeepsADay(g, shipId, world);
     if (o.mode === 'best') {
       const pick = bestStop(g, shipId, world);
       if (!pick) return halt('none of its ports can be reached from here with a full tank.');
-      // Not worth it yet: wait for better offers (a few days at most, and never making cargo late).
-      if (pick.score < worthPerDay && canWait) return idle(g);
+      // Not worth it yet: wait for better offers (a day or two at most, and never making cargo late).
+      if (pick.score < bar && canWait) return idle(g);
       if (pick.gain < 0 && !start.cargo.length) {
         // Nothing here pays its fuel and fees. Sail empty only to a port with a deal that pays for the trip;
         // otherwise keep waiting, and after a while report back.
@@ -777,7 +782,7 @@ function runOrders(state: GameState, shipId: number, world: World): GameState {
       }
       g = loadForRoute(g, shipId, world);
       const leg = legValue(g, getShip(g, shipId), start.location, o.stops[idx], getShip(g, shipId).cargo, world);
-      if (leg && leg.gain / leg.days < worthPerDay && canWait) {
+      if (leg && leg.gain / leg.days < bar && canWait) {
         // Hand back what was just loaded and wait for more.
         const fresh = getShip(g, shipId).cargo.filter((c) => !start.cargo.some((x) => x.id === c.id));
         for (const c of fresh) g = unloadContract(g, shipId, c.id, world);

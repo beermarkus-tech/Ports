@@ -270,6 +270,11 @@ export function migrate(raw: unknown): GameState | null {
   syncSettlementPort(gw, g as GameState);
   ensureTrade(gw, g as GameState);
   addCaptains(g as GameState);
+  // 1650 captains' wages came down to a third (build 98): those already hired or looking for work too.
+  if (g.era === 'sail' && !g.sailWages) {
+    for (const c of [...(g.captains ?? []), ...(g.captainPool ?? [])]) c.wage = Math.round(c.wage / 3 / 1000) * 1000;
+    g.sailWages = true;
+  }
   // Bankruptcy and running out of credit no longer end a game (build 93): those games carry on.
   if (typeof g.gameOver === 'string' && /^(Bankrupt|Stranded)/.test(g.gameOver)) delete g.gameOver;
   return g as GameState;
