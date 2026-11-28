@@ -1300,7 +1300,7 @@ class App {
     const done = ch ? ch.steps.filter((x) => x.done).length : 1, total = ch ? ch.steps.length : 1;
     $('#goal-bar').style.width = `${(done / total) * 100}%`;
     $('#goal-text').textContent = g.cash < 0
-      ? `Overdraft · limit ${compactMoney(RULES.overdraftLimit)} · 18%/yr`
+      ? `Overdraft · ${Math.round(RULES.overdraftDailyRate * 365 * 100)}% a year`
       : ch ? `${ch.n}. ${ch.title} · ${done}/${total}` : `Worth ${compactMoney(worth)}`;
     $('.goal').title = `The guide: your next steps. Net worth ${compactMoney(worth)} (cash + fleet value − loan).`;
   }
