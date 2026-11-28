@@ -1,5 +1,8 @@
 import './ui/style.css';
 import { activeEvents, areaMarket, closedCanals, priceLevel, routeFor } from './sim/economy';
+import { logSource, moonPhase, nearestPort, placeWords, pointAlong, shipsLog, windWords, type LogEntry } from './sim/passage';
+import { monthOf as windMonth, windAt, windFactor } from './sim/wind';
+import { PassageScene, type PassageInput } from './ui/passage-scene';
 import { CHART_TUNING, chartOffers, fogFor, isCharted, wantedGoods } from './sim/charts';
 import { bestKnownMarkets, buyPrice, goodsBuyQuote, goodsSaleQuote, hasTrade, priceNews, saleFactor, type PriceNews } from './sim/trade';
 import {
@@ -145,9 +148,12 @@ class App {
   private contractSort: ContractSort = loadContractSort();
   /** What the big area shows: the world map, or the selected ship in port. */
   /** The map, the selected ship's port, or your settlement's harbour (from wherever you are). */
-  private view: 'map' | 'port' | 'colony' = 'map';
+  private view: 'map' | 'port' | 'colony' | 'sea' = 'map';
   private portScene!: PortScene;
   private portBtn!: HTMLButtonElement;
+  /** "Watch her sail": the selected ship at sea, from the side (Age of Sail). */
+  private seaBtn!: HTMLButtonElement;
+  private passage!: PassageScene;
   private sunLon = 30;
   /** Routes hidden from the map (tap the selected ship again to toggle). */
   private routesHidden = false;
@@ -200,6 +206,14 @@ class App {
     this.portBtn.hidden = true;
     this.portBtn.addEventListener('click', () => { this.view = 'port'; this.renderView(); });
     $('#map').appendChild(this.portBtn);
+    this.seaBtn = document.createElement('button');
+    this.seaBtn.className = 'port-open';
+    this.seaBtn.textContent = '⛵ Watch her sail';
+    this.seaBtn.hidden = true;
+    this.seaBtn.addEventListener('click', () => { this.view = 'sea'; this.renderView(); });
+    $('#map').appendChild(this.seaBtn);
+    this.passage = new PassageScene($('#map'), () => { this.view = 'map'; this.renderView(); });
+    this.passage.onLightning = () => setTimeout(() => sound.play('thunder'), 400 + Math.random() * 1400);
 
     document.addEventListener('click', (ev) => {
       const t = (ev.target as HTMLElement).closest<HTMLElement>('[data-action]');
@@ -1086,6 +1100,21 @@ class App {
   /** The port view over the map when the selected ship is in port (and the button to get to it). */
   private renderView(): void {
     if (!world.era.portView) this.view = 'map';
+    // At sea: "Watch her sail" while the selected ship is under way (a button, never by itself).
+    const sel = this.ship();
+    if (this.view === 'sea' && !(isSail() && sel.voyage)) this.view = 'map';
+    if (this.view === 'sea' && sel.voyage) {
+      const input = this.passageInput(sel);
+      this.portScene.hide();
+      this.passage.show(input.scene);
+      sound.setAmbience(input.sound);
+      this.portScene.setAmbientButton(null);
+      this.portBtn.hidden = true;
+      this.seaBtn.hidden = true;
+      return;
+    }
+    this.passage.hide();
+    this.seaBtn.hidden = !(isSail() && !!sel.voyage && this.view === 'map');
     if (this.view === 'colony' && !(this.g.settlement && world.ports[this.g.settlement.site])) this.view = 'map';
     const selected = this.ship();
     const inPort = !atSea(selected);
@@ -1144,6 +1173,38 @@ class App {
       // What's in the hold: the cargo carried for others and goods on your own account.
       cargo: [...s.cargo, ...(s.goods ?? [])].map((c) => ({ good: c.good, cls: world.goods[c.good].cargoClass, tons: c.tons })),
       fuel: s.fuel, condition: s.condition,
+    };
+  }
+
+  /** What the passage scene shows of a ship at sea: where she is, her wind, sky, coast and weather. */
+  private passageInput(ship: ShipState): { scene: PassageInput; sound: Parameters<typeof sound.setAmbience>[0] } {
+    const g = this.g;
+    const v = ship.voyage!;
+    const frac = voyageProgress(g, ship);
+    const at = pointAlong(world, v.path, frac);
+    const w = windAt(at.lon, at.lat, windMonth(world, g.day));
+    const TAU = Math.PI * 2;
+    const windAngle = Math.abs(((((at.course - w.toward) % TAU) + TAU + Math.PI) % TAU) - Math.PI);   // 0: wind from astern
+    const day = Math.floor(g.day);
+    const hash = (n: number) => { let x = (n * 2654435761) >>> 0; x ^= x >>> 15; return (x % 1000) / 1000; };
+    const storm = v.events.some((e) => e.kind === 'storm' && Math.abs(e.atDay - g.day) <= 1);
+    const weather: PassageInput['weather'] = storm ? 'storm' : w.strength < 0.2 ? (hash(day + ship.id) < 0.3 ? 'squall' : 'calm') : hash(day * 7 + ship.id) < 0.25 ? 'cloudy' : 'fair';
+    const left = (1 - frac) * v.distance;
+    const near = nearestPort(world, at);
+    const seed = (id: string) => [...id].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) >>> 0;
+    const coast = left < 120 ? { near: 1 - left / 120, ahead: true, seed: seed(v.to) }
+      : near && near.nm < 150 ? { near: 1 - near.nm / 150, ahead: false, seed: seed(near.id) } : null;
+    const time = this.timeOfDay(at.lon);
+    const knots = effectiveSpeed(typeOf(ship), ship) * windFactor(at.course, w, rigOf(ship));
+    const total = Math.max(1, Math.ceil(v.seaArrivalDay - v.departDay));
+    const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+    return {
+      scene: {
+        ship: this.sceneShip(ship), time, wind: w.strength, windAngle, weather, moon: moonPhase(world, g.day), coast,
+        hud: [`<strong>${esc(ship.name)}</strong> → ${esc(world.ports[v.to].name)}`, `Day ${Math.min(total, Math.max(1, Math.ceil(g.day - v.departDay)))} of ${total}`,
+          esc(cap(windWords(w))), `${knots.toFixed(1)} kn`, esc(cap(placeWords(world, at)))],
+      },
+      sound: { bell: 'none', time, weather: { kind: storm ? 'storm' : weather === 'squall' ? 'rain' : 'clear', wind: Math.round(w.strength * 20) / 20 }, warm: Math.abs(at.lat) < 35, building: false },
     };
   }
 
@@ -2021,7 +2082,8 @@ class App {
     const hold = ship.cargo.length ? `<div class="sec-h"><h3>In the hold</h3><span>${tons(cargoTons(ship))}</span></div><ul class="contracts">${ship.cargo.map((c) => this.contractRow(c, 'hold')).join('')}</ul>` : '';
     const shipFold = (open: boolean) => this.fold('ship', `${isSail() ? 'Victuals, careening' : 'Bunkers, dry dock'}, the ship`, this.shipTab('ship'), open);
     if (!isReady(g, ship) || onOrders(ship)) {
-      return head + (isReady(g, ship) ? '' : this.busyCard()) + hold + this.ownGoods(ship) + shipFold(false) + this.captainCard();
+      const log = ship.voyage ? this.logHtml(shipsLog(world, logSource(ship.voyage), g.day, rigOf(ship)), ship) : '';
+      return head + (isReady(g, ship) ? '' : this.busyCard()) + log + hold + this.ownGoods(ship) + shipFold(false) + this.captainCard();
     }
     const port = world.ports[ship.location];
     const board = g.ports[port.id].board;
@@ -2170,6 +2232,22 @@ class App {
       ${this.dest ? this.planCard(planVoyage(g, ship.id, this.dest)!) : ''}
       ${items ? `${this.dest ? '<p class="sec-sub">Or another port for what\'s aboard:</p>' : ''}<ul class="dest-list">${items}</ul>` : this.dest ? '' : `<p class="sec-sub">Load cargo below, or pick any port on the map.</p>`}
       ${this.fold('dests', 'Any other port, nearest first', `<p class="hint">"Exports for you" lists what each port ships that your ${esc(typeOf(ship).name.toLowerCase())} can carry.</p><ul class="dests">${this.destList(ship)}</ul>`)}</section>`;
+  }
+
+  /** The ship's log at sea: the latest days, the rest folded; a captain writes it in his own words. */
+  private logHtml(entries: LogEntry[], ship: ShipState): string {
+    if (!entries.length) return '';
+    const c = captainOf(this.g, ship);
+    const latest = [...entries].reverse();
+    return `<div class="sec-h"><h3>${c ? `Captain ${esc(c.name)}'s log` : "Ship's log"}</h3><span>${entries.length} day${entries.length === 1 ? '' : 's'} out</span></div>
+      ${this.logList(latest.slice(0, 5), !!c)}
+      ${latest.length > 5 ? this.fold('log-more', `Earlier days (${latest.length - 5})`, this.logList(latest.slice(5), !!c)) : ''}`;
+  }
+
+  private logList(entries: LogEntry[], captain: boolean): string {
+    const where = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+    return `<ul class="log-list">${entries.map((e) => `<li><span class="lg-day">Day ${e.day}<em>${gameDate(e.atDay)}</em></span>
+      <span class="lg-text">${captain ? `We made ${e.miles} miles${e.wind ? ` with ${esc(e.wind)}` : ''}.` : `${e.miles} miles${e.wind ? `, ${esc(e.wind)}` : ''}.`} ${esc(where(e.where))}.${e.events.map((t) => ` <b>${esc(t)}</b>`).join('')}</span></li>`).join('')}</ul>`;
   }
 
   /** Waiting instead of sailing: a day, five, or laid up. */
@@ -2793,6 +2871,11 @@ class App {
       ${r.events.length ? `<ul class="events">${r.events.map((e) => `<li class="${e.kind}"><span>Day ${e.day}</span> ${esc(e.text)}</li>`).join('')}</ul>` : '<p class="calm">A calm passage.</p>'}
       ${r.discovered?.length ? `<div class="discovery"><h3>Discovery!</h3><p>The first of your ships to reach ${r.discovered.map((id) => esc(world.ports[id].name)).join(' and ')}. ${r.discovered.map((id) => `${esc(world.ports[id].name)} pays well above the usual for ${esc(wantedGoods(world, id))} for the next few months`).join('; ')}, and charters to it now appear on the quays.</p></div>`
         : r.charted ? `<p class="charted">🧭 Charted ${r.charted} new stretch${r.charted > 1 ? 'es' : ''} of water on the way.</p>` : ''}
+      ${(() => {
+        const ship = this.g.fleet.find((s) => s.id === r.shipId);
+        const log = shipsLog(world, { path: r.path, distance: r.distance, departDay: r.departDay, seaArrivalDay: r.arriveDay - RULES.portDays, events: r.events }, r.arriveDay + 1, ship ? rigOf(ship) : undefined);
+        return log.length ? this.fold('report-log', `${ship && captainOf(this.g, ship) ? `Captain ${esc(captainOf(this.g, ship)!.name)}'s log` : "Ship's log"} · ${log.length} day${log.length === 1 ? '' : 's'}`, this.logList([...log].reverse(), !!(ship && captainOf(this.g, ship)))) : '';
+      })()}
       ${r.news.length ? `<div class="news-in-report"><h3>News while at sea</h3><ul>${r.news.map((n) => `<li>📰 ${esc(n)}</li>`).join('')}</ul></div>` : ''}
       <div class="ledger">
         ${r.deliveries.map((d) => `<div class="line good"><span class="gline">${goodIcon(d.contract.good, 22)}${esc(`${world.goods[d.contract.good].name}, ${tons(d.contract.tons)}${d.lateDays > 0 ? ` (late, ${Math.round((d.paid / d.contract.pay) * 100)}% paid)` : ''}`)}</span><span>${money(d.paid, true)}</span></div>`).join('')}
@@ -3015,3 +3098,8 @@ new App({ showStart: !justUpdated() && !eraSwitched() });
 const updatedFrom = consumeUpdatedFrom();
 if (updatedFrom) toast(`Updated from build ${updatedFrom} to build ${BUILD.number}.`, 'good', 4500);
 void checkForUpdate();
+
+/** A junk's battened sails point higher into the wind (for the log's miles). */
+function rigOf(ship: ShipState): 'junk' | undefined {
+  return ship.typeId.includes('junk') ? 'junk' : undefined;
+}

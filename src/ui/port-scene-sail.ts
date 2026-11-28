@@ -61,8 +61,8 @@ const LOOK: Record<string, [string, 'cask' | 'bale' | 'sack' | 'chest' | 'logs' 
   cod: ['#cbb98a', 'bale'], rice: ['#e6dbbf', 'sack'],
 };
 
-const SKY: Record<TimeOfDay, [string, string]> = { day: ['#9cc3d8', '#efe6cf'], dusk: ['#45406a', '#f0a36b'], night: ['#070d18', '#1b2840'] };
-const WATER: Record<TimeOfDay, string> = { day: '#4f7a86', dusk: '#4a4a66', night: '#0d1a28' };
+export const SKY: Record<TimeOfDay, [string, string]> = { day: ['#9cc3d8', '#efe6cf'], dusk: ['#45406a', '#f0a36b'], night: ['#070d18', '#1b2840'] };
+export const WATER: Record<TimeOfDay, string> = { day: '#4f7a86', dusk: '#4a4a66', night: '#0d1a28' };
 const SCENE_M = 120;
 const QUAY_M = 2.4;
 
@@ -938,4 +938,13 @@ function packed(c: CanvasRenderingContext2D, col: string, pack: string, x: numbe
       else { c.fillRect(xx + 0.06 * m, ty + 0.06 * m, ww - 0.12 * m, th - 0.12 * m); }
     }
   }
+}
+
+/** For the passage: a sailing ship drawn as in port (hull and rigging), and her dimensions. */
+export function shipDims(s: SceneShip): { L: number; D: number; H: number; masts: number; junk: boolean; draft: number } {
+  const d = dimsFor(s);
+  return { L: d.L, D: d.D, H: d.H, masts: d.masts, junk: !!d.junk, draft: draft(s, d) };
+}
+export function drawShipAt(c: CanvasRenderingContext2D, s: SceneShip, x0: number, keelY: number, m: number, t: TimeOfDay): void {
+  drawShip(c, s, dimsFor(s), x0, keelY, m, t, { faded: false, cutaway: false });
 }
