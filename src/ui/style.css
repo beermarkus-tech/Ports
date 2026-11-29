@@ -1140,3 +1140,9 @@ details.fold[open] > summary::before { content: '▾ '; }
   .map-wrap > .news-ticker { top: 12px; left: 12px; right: 12px; }
   .map-wrap.has-news .port-open, .map-wrap.has-news .ps-tools, .map-wrap.has-news .ps-mini { top: 44px; }
 }
+
+/* No pull-to-refresh (and no bounce) in the app: a swipe down at the top of a panel must never
+   reload the game. The ↻ button still checks for updates and reloads. Scrolling panels keep their
+   own overscroll from passing to the page. */
+html, body { overscroll-behavior: none; }
+.panel-body, .modal, .modal-body { overscroll-behavior: contain; }
