@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#ead9ae"/>
+  <circle cx="256" cy="256" r="216" fill="none" stroke="#2b1d12" stroke-width="10"/>
+  <circle cx="256" cy="256" r="200" fill="none" stroke="#2b1d12" stroke-width="3"/>
+  <!-- a dragon's head in profile, like a woodcut: dark ink with a red tongue -->
+  <g transform="translate(256 262)">
+    <path d="M-150 60 C -150 -10, -100 -80, -20 -96 C 40 -108, 100 -92, 140 -56 C 120 -46, 104 -40, 90 -36 C 126 -24, 150 -6, 160 16 C 120 24, 80 22, 52 18 C 70 32, 82 50, 86 72 C 40 70, 0 60, -30 40 C -60 74, -100 96, -150 96 Z" fill="#2b1d12"/>
+    <!-- horns and frill -->
+    <path d="M-40 -92 L-110 -170 L-20 -112 Z M0 -100 L-30 -186 L30 -104 Z" fill="#2b1d12"/>
+    <path d="M-150 20 L-196 -10 L-150 -6 L-200 -50 L-140 -40 L-170 -96 L-110 -70Z" fill="#2b1d12"/>
+    <!-- eye, nostril, teeth, tongue -->
+    <ellipse cx="34" cy="-60" rx="18" ry="12" fill="#ead9ae"/><circle cx="40" cy="-60" r="7" fill="#2b1d12"/>
+    <circle cx="120" cy="-52" r="6" fill="#ead9ae"/>
+    <path d="M90 -36 L100 -24 L108 -34 L118 -22 L126 -30 L134 -18 L146 -14" fill="none" stroke="#ead9ae" stroke-width="5"/>
+    <path d="M60 18 C 100 30, 150 30, 196 4 C 186 22, 178 30, 196 40 C 160 46, 110 44, 66 30 Z" fill="#a4282a"/>
+    <!-- scales: lighter lines -->
+    <g fill="none" stroke="#ead9ae" stroke-opacity="0.5" stroke-width="4"><path d="M-110 40 c 14 -10 28 -10 42 0"/><path d="M-80 10 c 14 -10 28 -10 42 0"/><path d="M-120 70 c 14 -10 28 -10 42 0"/><path d="M-60 -30 c 14 -10 28 -10 42 0"/></g>
+  </g>
+</svg>

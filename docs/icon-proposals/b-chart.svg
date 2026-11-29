@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="p" cx="45%" cy="40%" r="80%"><stop offset="0" stop-color="#f1e2bd"/><stop offset="0.7" stop-color="#e2cb98"/><stop offset="1" stop-color="#c9a96a"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#p)"/>
+  <!-- land: a coast in the upper left, ink hatching -->
+  <path d="M0 0 H300 C 280 40, 300 70, 250 92 C 210 110, 230 150, 180 170 C 140 186, 150 230, 96 240 C 60 248, 40 280, 0 290 Z" fill="#d8bf86" stroke="#5a3b1c" stroke-width="5"/>
+  <g stroke="#5a3b1c" stroke-width="2.5" stroke-opacity="0.55">
+    <path d="M232 108 l20 -8 M196 160 l20 -8 M120 232 l20 -8 M262 60 l18 -6"/>
+    <path d="M240 120 c-10 6 -20 10 -32 12 M150 200 c-12 6 -22 10 -34 12"/>
+  </g>
+  <!-- rhumb lines from the compass -->
+  <g stroke="#5a3b1c" stroke-opacity="0.35" stroke-width="2">
+    <line x1="360" y1="300" x2="512" y2="168"/><line x1="360" y1="300" x2="0" y2="330"/><line x1="360" y1="300" x2="190" y2="512"/><line x1="360" y1="300" x2="512" y2="420"/><line x1="360" y1="300" x2="120" y2="100"/>
+  </g>
+  <!-- compass rose -->
+  <g transform="translate(360 300) scale(0.85)">
+    <circle r="78" fill="none" stroke="#5a3b1c" stroke-width="4"/><circle r="66" fill="none" stroke="#5a3b1c" stroke-width="2"/>
+    <path d="M0 -104 L16 -16 L104 0 L16 16 L0 104 L-16 16 L-104 0 L-16 -16Z" fill="#f3e6c4" stroke="#5a3b1c" stroke-width="3"/>
+    <path d="M0 -104 L16 -16 L0 0Z M104 0 L16 16 L0 0Z M0 104 L-16 16 L0 0Z M-104 0 L-16 -16 L0 0Z" fill="#5a3b1c"/>
+    <path d="M0 -104 L-16 -16 L0 0Z" fill="#9b2c22"/>
+    <circle r="8" fill="#9b2c22"/>
+  </g>
+  <g transform="translate(150 430) scale(1.7) translate(-120 -436)">
+  <!-- a little serpent in the open sea, lower left -->
+  <g fill="none" stroke="#5a3b1c" stroke-linecap="round" stroke-width="13">
+    <path d="M70 430 C 82 392, 118 392, 130 430"/><path d="M142 430 C 152 398, 184 398, 194 430"/>
+  </g>
+  <path d="M56 432 C 50 400, 44 382, 58 368 C 70 358, 92 362, 96 372 C 84 374, 76 380, 76 390" fill="none" stroke="#5a3b1c" stroke-width="13" stroke-linecap="round"/>
+  <circle cx="72" cy="370" r="3.5" fill="#f1e2bd"/>
+  <g stroke="#5a3b1c" stroke-width="4" fill="none" stroke-linecap="round"><path d="M40 444 c20 -8 40 8 60 0 s40 8 60 0 s40 8 60 0"/></g>
+  </g>
+</svg>

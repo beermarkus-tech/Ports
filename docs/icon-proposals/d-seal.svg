@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="w" cx="42%" cy="38%" r="70%"><stop offset="0" stop-color="#c73a30"/><stop offset="0.7" stop-color="#9a221c"/><stop offset="1" stop-color="#6e1511"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="#efe1bd"/>
+  <!-- a ribbon of the letter behind -->
+  <path d="M0 360 L512 300 L512 352 L0 412 Z" fill="#d9c08a"/>
+  <!-- the wax: an irregular round blob -->
+  <path d="M256 54 C 330 50, 360 84, 404 104 C 452 126, 470 180, 462 236 C 472 296, 450 352, 404 396 C 364 440, 310 462, 252 458 C 192 466, 140 440, 104 400 C 62 356, 44 300, 52 244 C 44 184, 70 128, 116 96 C 156 66, 200 56, 256 54 Z" fill="url(#w)"/>
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#6e1511" stroke-width="8"/>
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#e46a5a" stroke-opacity="0.35" stroke-width="3" transform="translate(-3 -3)"/>
+  <!-- embossed serpent: an S curling around -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M196 352 C 150 330, 160 270, 214 262 C 270 254, 306 236, 302 196 C 298 162, 258 150, 232 168" stroke="#6e1511" stroke-width="30"/>
+    <path d="M196 352 C 150 330, 160 270, 214 262 C 270 254, 306 236, 302 196 C 298 162, 258 150, 232 168" stroke="#d9544a" stroke-width="18" transform="translate(-2 -3)"/>
+  </g>
+  <g transform="translate(226 166) rotate(-150)">
+    <path d="M-6 -22 C 20 -32, 56 -26, 74 -8 C 62 -2, 50 0, 40 2 C 52 8, 62 14, 68 22 C 44 26, 16 24, -4 18 C -20 12, -24 -14, -6 -22 Z" fill="#c5413a" stroke="#6e1511" stroke-width="5"/>
+    <circle cx="22" cy="-8" r="5" fill="#6e1511"/>
+  </g>
+  <!-- a few dots round the rim like a legend -->
+  <g fill="#e46a5a" fill-opacity="0.6"><circle cx="256" cy="128" r="5"/><circle cx="384" cy="256" r="5"/><circle cx="256" cy="384" r="5"/><circle cx="128" cy="256" r="5"/></g>
+</svg>

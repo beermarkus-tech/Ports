@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1a2e"/><stop offset="0.6" stop-color="#27405e"/><stop offset="1" stop-color="#5a5f76"/></linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2c44"/><stop offset="1" stop-color="#0a1422"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#s)"/>
+  <circle cx="380" cy="120" r="54" fill="#f2e6c2"/><circle cx="400" cy="108" r="52" fill="#1a2c44" fill-opacity="0.0"/>
+  <g fill="#f2e6c2" fill-opacity="0.8"><circle cx="80" cy="70" r="2.5"/><circle cx="150" cy="40" r="2"/><circle cx="230" cy="90" r="2"/><circle cx="470" cy="210" r="2"/><circle cx="60" cy="170" r="2"/></g>
+  <rect y="330" width="512" height="182" fill="url(#sea)"/>
+  <path d="M360 330 L400 512 L320 512Z" fill="#f2e6c2" fill-opacity="0.08"/>
+  <!-- the junk, in silhouette with battened sails -->
+  <g fill="#0a1422">
+    <path d="M110 326 L330 326 L310 356 Q 210 372 132 356 Z"/>
+    <path d="M300 326 L346 300 L340 330Z"/>
+    <rect x="186" y="130" width="7" height="200"/><rect x="250" y="170" width="6" height="160"/><rect x="140" y="220" width="5" height="110"/>
+  </g>
+  <g fill="#b2552f">
+    <path d="M196 140 L276 150 L268 300 L196 300 Z"/><path d="M259 182 L318 190 L312 300 L259 300 Z"/><path d="M148 228 L180 232 L178 300 L148 300 Z"/>
+  </g>
+  <g stroke="#0a1422" stroke-width="4"><line x1="196" y1="172" x2="274" y2="180"/><line x1="196" y1="204" x2="272" y2="210"/><line x1="196" y1="236" x2="270" y2="242"/><line x1="196" y1="268" x2="269" y2="272"/>
+    <line x1="259" y1="214" x2="316" y2="220"/><line x1="259" y1="246" x2="314" y2="250"/><line x1="259" y1="276" x2="313" y2="280"/></g>
+  <!-- the serpent's coils in front of her -->
+  <g fill="none" stroke="#d7a84c" stroke-linecap="round" stroke-width="26">
+    <path d="M60 470 C 72 410, 132 410, 144 470"/><path d="M168 470 C 180 418, 236 418, 248 470"/>
+  </g>
+  <path d="M260 470 C 272 430, 300 404, 330 410 C 352 414, 362 436, 352 452" fill="none" stroke="#d7a84c" stroke-width="24" stroke-linecap="round"/>
+  <path d="M0 470 C 40 456, 80 484, 120 470 S 200 456, 240 470 S 320 484, 360 470 S 440 456, 512 470 L512 512 L0 512Z" fill="#0a1422"/>
+</svg>

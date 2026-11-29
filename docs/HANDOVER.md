@@ -1,7 +1,7 @@
 # Here Be Dragons: handover and progress log
 
 The single document to read before continuing work, in any chat or account.
-Last updated at **build 114** (29 Nov 2026). Keep this file current: add to the
+Last updated at **build 115** (29 Nov 2026). Keep this file current: add to the
 build log and move items in "Now and next" as work lands.
 
 ## 0. Now and next (read this first)
@@ -669,6 +669,7 @@ Check `vite-plugin-pwa` precache size limits after adding it.
 | 112 | Tapping a ship (bottom strip or Fleet) turns the globe to face her, or pans the flat map to centre her at the same zoom (map-gl showShip/showPoint; a touch stops the pan) |
 | 113 | New app icon for Here Be Dragons (a brass sea serpent rising from the waves on a chart, with a compass star; public/icons, drawn in SVG and rendered to PNG with Playwright); the old ship icon kept in docs/icons-deadweight/. World news laid over the top of the map (it no longer shrinks it); the map's top-corner buttons and the inset map move down a line while news shows (.map-wrap.has-news) |
 | 114 | No pull-to-refresh in the app: overscroll-behavior none on html/body, contain on the scrolling panels (the ↻ button still reloads) |
+| 115 | Six app icon proposals for the owner (docs/icon-proposals/, artifact https://claude.ai/artifact/AV4qT1r3hRCk5eGUMYBjta); waiting for the owner's pick |
 
 ## 10. Proposals and artifacts (claude.ai, owner's account)
 
