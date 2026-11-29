@@ -1109,3 +1109,20 @@ details.fold[open] > summary::before { content: '▾ '; }
 .money-ships .neg { color: var(--bad); } .money-ships .pos { color: var(--good); }
 .plan-wind { font-size: 12.5px; color: var(--warn); margin: 6px 0; }
 .plan-wind.good { color: var(--good); }
+
+/* Where to: each port is a button (a card with a chevron), not a line of text. */
+.dest-list, ul.dests { display: grid; gap: 6px; }
+.dest-s, .dest {
+  position: relative; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 30px 10px 12px; cursor: pointer; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+  transition: border-color 0.15s, background 0.15s, transform 0.08s;
+}
+.dest-s { border-bottom: 1px solid var(--line); }
+.dest-s::after, .dest::after {
+  content: '›'; position: absolute; right: 11px; top: 50%; transform: translateY(-50%);
+  font-size: 22px; line-height: 1; color: var(--accent); font-weight: 600;
+}
+.dest-s:hover, .dest:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); }
+.dest-s:active, .dest:active { transform: scale(0.99); }
+.dest-s.selected, .dest.selected { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface-2)); }
+.dest-s:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
