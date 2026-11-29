@@ -20,6 +20,7 @@
   </defs>
   <rect width="512" height="512" fill="#efe1bd"/>
   <path d="M0 372 L512 312 L512 362 L0 422 Z" fill="#dcc48f"/>
+  <g transform="translate(256 258) scale(0.9) translate(-256 -258)">
   <!-- the wax -->
   <path d="M256 40 C 336 36, 372 74, 418 96 C 470 122, 486 182, 478 240 C 488 304, 464 362, 416 408 C 374 452, 314 476, 252 472 C 188 480, 132 452, 94 410 C 50 362, 30 302, 38 242 C 30 178, 58 118, 108 84 C 150 54, 198 42, 256 40 Z" fill="url(#w)"/>
   <!-- the pressed disc -->
@@ -38,5 +39,6 @@
     <path d="M40 -16 L150 -30" stroke="#5c0f0c" stroke-width="5"/>
     <g fill="#f7d6cc"><path d="M64 -19 l6 16 l6 -17z"/><path d="M96 -23 l6 18 l6 -19z"/><path d="M128 -27 l5 15 l6 -16z"/><path d="M78 16 l7 -15 l6 16z"/><path d="M110 28 l7 -15 l5 16z"/></g>
     <g fill="none" stroke="#6e130f" stroke-width="6" stroke-linecap="round"><path d="M-100 120 c 12 -10 26 -10 38 0"/><path d="M-90 80 c 12 -10 26 -10 38 0"/><path d="M-74 40 c 12 -10 26 -10 38 0"/><path d="M-50 0 c 12 -10 26 -10 38 0"/></g>
+  </g>
   </g>
 </svg>
