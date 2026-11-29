@@ -1,7 +1,7 @@
 # Here Be Dragons: handover and progress log
 
 The single document to read before continuing work, in any chat or account.
-Last updated at **build 110** (29 Nov 2026). Keep this file current: add to the
+Last updated at **build 111** (29 Nov 2026). Keep this file current: add to the
 build log and move items in "Now and next" as work lands.
 
 ## 0. Now and next (read this first)
@@ -665,6 +665,7 @@ Check `vite-plugin-pwa` precache size limits after adding it.
 | 108 | Money card: own trade always shown, a Last 3 months column, each ship's own trade in her 90 days; Export a game as a file (share or download) |
 | 109 | Captains hand on cargo for ports outside their area (it rode aboard for years, blocking holds and causing empty shuttles); tools/owner-save.sim.ts measures an exported game |
 | 110 | Where to: every port is a button (card, border, › chevron, accent when tapped), in the short list and in Any other port |
+| 111 | Full screen always, no ⛶ button (owner's wish): the installed app opens full screen (manifest); in a tab or an older install the first tap turns it on and the next tap after leaving brings it back |
 
 ## 10. Proposals and artifacts (claude.ai, owner's account)
 

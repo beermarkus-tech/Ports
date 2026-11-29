@@ -3123,35 +3123,21 @@ $('#build').title = `Commit ${BUILD.sha}, built ${BUILD.time}`;
 
 // ---------------------------------------------------------------- full screen
 
-// The whole screen, without the status and navigation bars: a tap on ⛶, remembered; the
-// browser only allows it after a tap, so on the next start the first tap brings it back.
+// The whole screen, without the status and navigation bars, always. The installed app opens that
+// way by itself (manifest display "fullscreen"); in a browser tab, or an app installed before
+// that, the browser allows it only after a tap: the first tap anywhere turns it on, and if the
+// system drops out of it (a swipe from the edge), the next tap brings it back. No button.
 {
-  const FS_KEY = 'deadweight.fullscreen';
-  const btn = $('#fullscreen') as HTMLButtonElement;
   const root = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
-  const doc = document as Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => Promise<void> };
-  const isFull = () => !!(document.fullscreenElement ?? doc.webkitFullscreenElement);
-  const enter = () => (root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen?.())?.catch?.(() => {});
-  const exit = () => (document.exitFullscreen ? document.exitFullscreen() : doc.webkitExitFullscreen?.())?.catch?.(() => {});
-  const want = (on: boolean) => { try { localStorage.setItem(FS_KEY, on ? '1' : '0'); } catch { /* not remembered */ } };
-  const wanted = () => { try { return localStorage.getItem(FS_KEY) === '1'; } catch { return false; } };
-  const show = () => {
-    btn.textContent = isFull() ? '🗗' : '⛶';
-    btn.title = isFull() ? 'Leave full screen' : 'Full screen';
-    btn.setAttribute('aria-label', btn.title);
-  };
-  // Shown where the browser can do it, and not when the installed app already runs full screen.
-  btn.hidden = !(document.fullscreenEnabled || 'webkitRequestFullscreen' in root) || matchMedia('(display-mode: fullscreen)').matches;
-  btn.addEventListener('click', () => {
-    if (isFull()) { want(false); void exit(); } else { want(true); void enter(); }
-  });
-  document.addEventListener('fullscreenchange', show);
-  document.addEventListener('webkitfullscreenchange', show);
-  if (wanted() && !btn.hidden) {
-    const again = () => { if (!isFull() && wanted()) void enter(); };
-    document.addEventListener('pointerup', again, { once: true, capture: true });
-  }
-  show();
+  const doc = document as Document & { webkitFullscreenElement?: Element };
+  const can = !!(document.fullscreenEnabled || 'webkitRequestFullscreen' in root);
+  const native = () => matchMedia('(display-mode: fullscreen)').matches;
+  const isFull = () => !!(document.fullscreenElement ?? doc.webkitFullscreenElement) || native();
+  const enter = () => { try { (root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen?.())?.catch?.(() => {}); } catch { /* not allowed here */ } };
+  const arm = () => { if (can && !isFull()) document.addEventListener('pointerup', () => { if (!isFull()) enter(); }, { once: true, capture: true }); };
+  document.addEventListener('fullscreenchange', arm);
+  document.addEventListener('webkitfullscreenchange', arm);
+  arm();
 }
 
 const reloadBtn = $('#reload');
