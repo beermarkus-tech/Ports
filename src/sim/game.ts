@@ -716,6 +716,29 @@ function nextStop(o: StandingOrders, here: string): number {
   return o.stops[i] === here ? (i + 1) % o.stops.length : i;
 }
 
+/**
+ * Cargo for a port outside the ship's orders (loaded before she was given this area) would ride
+ * aboard for ever, blocking the hold and keeping the captain from waiting for work: he hands it
+ * on to another carrier here. Still on time, it pays half; late, nothing (late cargo pays 15 %
+ * less a day, so after a week nothing anyway).
+ */
+function handOnStrayCargo(state: GameState, shipId: number, world: World): GameState {
+  const ship0 = getShip(state, shipId);
+  const stops = new Set(ship0.orders?.stops ?? []);
+  const stray = ship0.cargo.filter((c) => !stops.has(c.dest));
+  if (!stray.length || !stops.size) return state;
+  const g = clone(state);
+  const ship = getShip(g, shipId);
+  let pay = 0;
+  for (const c of stray) if (c.deadline > g.day) pay += Math.round(c.pay * 0.5);
+  ship.cargo = ship.cargo.filter((c) => stops.has(c.dest));
+  const tons = stray.reduce((a, c) => a + c.tons, 0);
+  if (pay) { g.cash += pay; book(g, world, 'revenue', pay); shipBook(ship, 'revenue', pay, g.day); }
+  const where = [...new Set(stray.map((c) => world.ports[c.dest].name))].join(', ');
+  log(g, `${ship.name}: ${tons} t for ${where}, outside her area, handed on to another carrier in ${world.ports[ship.location].name}${pay ? ` for ${cur()}${pay.toLocaleString('en-US')} (half the pay)` : ' (long overdue: no pay)'}.`, pay || undefined);
+  return g;
+}
+
 /** One port call on standing orders: dry dock if worn, else load, bunker and cast off. */
 function runOrders(state: GameState, shipId: number, world: World): GameState {
   let g = state;
@@ -735,6 +758,7 @@ function runOrders(state: GameState, shipId: number, world: World): GameState {
     return h;
   };
   try {
+    g = handOnStrayCargo(g, shipId, world);
     const start = getShip(g, shipId);
     const o = start.orders!;
     if (start.condition < o.repairBelow) {

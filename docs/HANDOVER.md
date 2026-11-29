@@ -1,7 +1,7 @@
 # Here Be Dragons: handover and progress log
 
 The single document to read before continuing work, in any chat or account.
-Last updated at **build 108** (28 Nov 2026). Keep this file current: add to the
+Last updated at **build 109** (29 Nov 2026). Keep this file current: add to the
 build log and move items in "Now and next" as work lands.
 
 ## 0. Now and next (read this first)
@@ -10,6 +10,26 @@ build log and move items in "Now and next" as work lands.
 (`npm test`). Working branch of the last chat: `ccr-bfa84763-vakviw`, everything merged into
 `main` (main deploys). The owner plays the 1650 game, mostly the Chinese house (house
 "Harbour & Sons", settlement at Tamsui), on an Android tablet/phone, at 4× speed.
+
+### SOLVED (build 109): why the owner's captains lost money
+The owner sent an export of Harbour & Sons (1677). `tools/owner-save.sim.ts` (run each captain's
+ship alone for a year from the save; also with other areas via `AREAS="Ship=reg1+reg2;..."`)
+found two causes:
+1. **Stray cargo (a bug, fixed):** three captains carried cargo for ports outside their area,
+   years overdue (Ban Hin 170 t, Soon Lee 100 t for 16 years, Guan Seng 70 t), loaded before they
+   got their current area. It blocked the hold and, because the hold wasn't empty, the "don't sail
+   empty for nothing" rule never applied: Ban Hin shuttled empty Bandar Abbas ⇄ Madras (2,623 nm)
+   for years. Fix: `handOnStrayCargo` in game.ts runs at every port call on orders: cargo for
+   ports outside the orders is handed on to another carrier (half pay if still on time, nothing
+   if late), logged. Owner's four captains together: −516k → **+664k a year** (Soon Lee 537k →
+   1.29M, Guan Seng −93k → +259k, Ban Hin −1.06M → −70k). Verified in the browser on the save.
+2. **Thin regions:** inside the East Indies only 8 of 42 port pairs have regular trade (China
+   seas 27 of 56, Persia & India 9 of 30): spices/pepper/tin go OUT of the region. Captains alone
+   in such a region sail half their legs empty (Kim Eng −698k). Lanes fix it (measured): Kim Eng
+   China⇄Indies +1.50M, Indies⇄India +1.48M; Ban Hin India⇄Indies +0.91M, India⇄China +0.58M;
+   Guan Seng China⇄Indies +0.81M. Advice given to the owner: put the Indies and India captains on
+   lanes. Possible later work (not agreed): warn in the area picker when a region has little
+   internal trade, or add intra-region demand (country trade) in sail-world.py.
 
 ### Latest (builds 107–108, the chat on branch `ccr-e09247f0-shm8l1`)
 - The owner restored an earlier game (1 Jul 1676: cash Tls 6.66M, loan only 194k). June there:
@@ -31,7 +51,7 @@ build log and move items in "Now and next" as work lands.
   `setEra(f.info.era, f.info.house); const g = migrate(f.game)` then step it like the captain
   simulation (never advance a whole year in one call). The owner was asked to send an export.
 
-### Where we stopped: the owner's company is far in debt, and we don't yet know why
+### (Earlier) The owner's company was far in debt; see SOLVED above
 
 The owner's game (screenshots, June 1685): cash **−Tls 18.3M**, fleet of four junks worth only
 Tls 727k (three ocean junks 320 t, one large ocean junk 550 t), all run by captains. A typical
@@ -643,7 +663,7 @@ Check `vite-plugin-pwa` precache size limits after adding it.
 | 106 | Handover: where the other chat stopped (the debt puzzle), the captain simulation |
 | 107 | Handover header date fixed |
 | 108 | Money card: own trade always shown, a Last 3 months column, each ship's own trade in her 90 days; Export a game as a file (share or download) |
-
+| 109 | Captains hand on cargo for ports outside their area (it rode aboard for years, blocking holds and causing empty shuttles); tools/owner-save.sim.ts measures an exported game |
 
 ## 10. Proposals and artifacts (claude.ai, owner's account)
 

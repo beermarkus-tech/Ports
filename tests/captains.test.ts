@@ -27,6 +27,20 @@ function run(g: GameState, days: number): { g: GameState; calls: string[] } {
 }
 
 describe('captains', () => {
+  it('hands on cargo for ports outside the area: half pay while on time, nothing when late', () => {
+    let g = withCaptain();
+    const home = ship(g).location;
+    const region = regionOf(home)!;
+    const far = g.fleet[0].location === 'sydney' ? 'rotterdam' : 'sydney';
+    const lot = (id: number, deadline: number): Contract => ({ id, good: 'grain', tons: 10, pay: 20_000, origin: home, dest: far, deadline } as Contract);
+    g.fleet[0].cargo = [lot(90001, g.day + 40), lot(90002, g.day - 400)];
+    g = assignCaptain(g, g.captains![0].id, ship(g).id, [region], 50);
+    g = advance(g, 1);
+    expect(ship(g).cargo.some((c) => c.dest === far)).toBe(false);
+    const entry = g.log.find((e) => /handed on to another carrier/.test(e.text))!;
+    expect(entry.amount).toBe(10_000);                 // half the on-time lot's pay; the late one pays nothing
+  });
+
   it('a new game starts with no captains, a pool to hire from and two posts', () => {
     const g = newGame(3);
     expect(g.captains).toEqual([]);
