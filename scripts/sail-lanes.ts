@@ -106,6 +106,10 @@ const CHINA: Pt[] = [
   { id: 'ceylon_se', lat: 6.2, lon: 82.0 },
   { id: 'muar_off', lat: 1.6, lon: 102.55 },        // south of Malacca, towards Singapore
   { id: 'delgado', lat: -10.6, lon: 41.0 },         // off Cape Delgado
+  { id: 'pemba_e', lat: -5.2, lon: 40.25 },         // east of Pemba island
+  { id: 'zanzibar_n', lat: -5.6, lon: 39.1 },       // the north end of the Zanzibar channel
+  { id: 'zanzibar_s', lat: -6.65, lon: 39.25 },     // the south end of the Zanzibar channel
+  { id: 'mafia_e', lat: -7.45, lon: 40.05 },        // outside Mafia island
   { id: 'comoros', lat: -11.8, lon: 45.0 },         // between the Comoros and Madagascar's tip
   { id: 'malta', lat: 35.4, lon: 14.6 },            // south of Sicily, past Malta
   { id: 'algoa', lat: -34.6, lon: 26.5 },           // the Cape coast, Natal and the Mozambique Channel
@@ -127,7 +131,7 @@ const CHINA_EDGES: [string, string][] = [
   ['wp_mumbai', 'konkan'], ['konkan', 'goa_off'], ['goa_off', 'calicut_off'], ['calicut_off', 'kerala'],
   ['madras_off', 'ceylon_ne'], ['ceylon_ne', 'ceylon_se'], ['ceylon_se', 'dondra'], ['madras_off', 'aceh'], ['ceylon_ne', 'aceh'],
   ['malacca_s', 'muar_off'], ['muar_off', 'wp_singapore'],
-  ['wp_mombasa', 'delgado'], ['delgado', 'channel_n'], ['delgado', 'comoros'],
+  ['wp_mombasa', 'pemba_e'], ['pemba_e', 'delgado'], ['zanzibar_n', 'wp_mombasa'], ['zanzibar_s', 'mafia_e'], ['mafia_e', 'delgado'], ['delgado', 'channel_n'], ['delgado', 'comoros'],
   ['agulhas', 'algoa'], ['algoa', 'natal'], ['natal', 'channel_s'], ['channel_s', 'channel_n'], ['channel_n', 'comoros'],
   ['abrolhos', 'sergipe'], ['sergipe', 'alagoas'], ['alagoas', 'saoroque'],
   ['pac_e', 'manzanillo'], ['manzanillo', 'cabo'],
@@ -150,7 +154,7 @@ const PORT_LINKS: Record<string, string[]> = {
   canton: ['pearl_mouth', 'macau'], macau: ['pearl_mouth'], amoy: ['amoy_off'], zeelandia: ['pescadores', 'luzon_str'],
   manila: ['manila_bay'], hoian: ['hoian_off'], dejima: ['goto'],
   // Coasts the coarse coastline smooths over: a way in from each direction along the coast.
-  zanzibar: ['wp_mombasa', 'delgado'], madras: ['madras_off'], goa: ['goa_off'], calicut: ['calicut_off'],
+  zanzibar: ['zanzibar_n', 'zanzibar_s'], madras: ['madras_off'], goa: ['goa_off'], calicut: ['calicut_off'],
   bahia: ['abrolhos', 'sergipe'], recife: ['alagoas', 'saoroque'], acapulco: ['pac_e', 'manzanillo'],
   malacca: ['malacca_s', 'muar_off'],
   // Settlement sites.
@@ -158,7 +162,7 @@ const PORT_LINKS: Record<string, string[]> = {
 };
 
 // Links that look like sea legs but cross an isthmus (no canal in 1650).
-const NO_LINK: Record<string, string[]> = { portobelo: ['balboa', 'pac_e'], cartagena: ['balboa', 'pac_e'], acapulco: ['colon'] };
+const NO_LINK: Record<string, string[]> = { portobelo: ['balboa', 'pac_e', 'azuero', 'osa'], cartagena: ['balboa', 'pac_e', 'azuero', 'osa'], acapulco: ['colon'] };
 
 /**
  * Every other port joins the network in up to four directions (the nearest point first, then the
