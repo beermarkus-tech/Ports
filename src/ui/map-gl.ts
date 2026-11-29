@@ -582,6 +582,8 @@ export class GlMapView {
   private hover: string | null = null;
   private focusPort: string | null = null;
   private inertia: { vx: number; vy: number; t: number } | null = null;
+  /** A smooth pan of the flat map (to bring a ship into view). */
+  private pan: { x0: number; y0: number; x1: number; y1: number; t0: number; dur: number } | null = null;
   private glide: { k0: number; k1: number; mx: number; my: number; x: number; y: number; t0: number; dur: number } | null = null;
   private suppressTap = false;
   private a11y: HTMLDivElement;
@@ -1197,7 +1199,7 @@ export class GlMapView {
     cv.style.touchAction = 'none';
     cv.addEventListener('wheel', (ev) => {
       ev.preventDefault();
-      this.glide = null; this.inertia = null; this.glide3 = null; this.spin = null;
+      this.glide = null; this.inertia = null; this.glide3 = null; this.spin = null; this.pan = null;
       const factor = Math.exp(-ev.deltaY * (ev.deltaMode === 1 ? 0.05 : 0.0018));
       if (this.globeMode) { this.zoomGlobe(factor); return; }
       const [x, y] = this.toUnits(ev.clientX, ev.clientY);
@@ -1212,7 +1214,7 @@ export class GlMapView {
     cv.addEventListener('pointerdown', (ev) => {
       cv.setPointerCapture?.(ev.pointerId);
       pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-      this.glide = null; this.inertia = null; this.glide3 = null; this.spin = null;
+      this.glide = null; this.inertia = null; this.glide3 = null; this.spin = null; this.pan = null;
       if (pts.size === 1) { moved = 0; track = [{ t: ev.timeStamp, x: ev.clientX, y: ev.clientY }]; }
       if (pts.size === 2) pinch = null;
     });
@@ -1337,7 +1339,7 @@ export class GlMapView {
   /** Switch between the flat map and the globe, looking at the same place. */
   setGlobe(on: boolean): void {
     if (on === this.globeMode || !this.globe) return;
-    this.glide = null; this.inertia = null; this.glide3 = null; this.spin = null;
+    this.glide = null; this.inertia = null; this.glide3 = null; this.spin = null; this.pan = null;
     if (on) {
       // Face the middle of what the flat map shows, at about the same zoom; from the whole world,
       // face the selected ship (or home).
@@ -1372,6 +1374,31 @@ export class GlMapView {
     this.gv.zoom = Math.max(1, Math.min(MAX_ZOOM, this.gv.zoom * factor));
     this.dirty = true;
     this.labelsDirty = true;
+  }
+
+  /**
+   * Bring a ship into view: the globe turns to face her, the flat map pans to put her in the
+   * middle (keeping the zoom). Ships not on the map yet are ignored.
+   */
+  showShip(id: number): void {
+    const m = this.shipMarkers.find((x) => x.id === id);
+    if (m) this.showPoint(m.at);
+  }
+
+  /** Turn the globe to face a point, or pan the flat map to centre it, smoothly. */
+  showPoint(at: LonLat): void {
+    const [lon, lat] = at;
+    this.inertia = null;
+    if (this.globeMode) {
+      this.glideGlobe({ lon, lat: Math.max(-60, Math.min(60, lat)), zoom: this.gv.zoom });
+      return;
+    }
+    const xy = this.projection([lon, lat]);
+    if (!xy) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    this.glide = null;
+    this.pan = { x0: this.tx, y0: this.ty, x1: this.vw / 2 - xy[0] * this.k, y1: this.vh / 2 - xy[1] * this.k, t0: performance.now(), dur: reduce ? 1 : 450 };
+    this.dirty = true;
   }
 
   /** Glide the globe to face a point (lon, lat) at a zoom. */
@@ -1482,7 +1509,7 @@ export class GlMapView {
 
   /** Back to the whole world. */
   resetZoom(): void {
-    this.glide = null; this.inertia = null; this.glide3 = null; this.spin = null;
+    this.glide = null; this.inertia = null; this.glide3 = null; this.spin = null; this.pan = null;
     this.gv.zoom = 1;
     this.k = 1; this.tx = 0; this.ty = 0;
     this.clampView();
@@ -1502,6 +1529,14 @@ export class GlMapView {
       this.tx = g.x - g.mx * this.k; this.ty = g.y - g.my * this.k;
       this.clampView();
       if (u >= 1) this.glide = null;
+    }
+    if (this.pan) {
+      const p = this.pan;
+      const u = Math.min(1, (now - p.t0) / p.dur);
+      const e = 1 - (1 - u) ** 3;
+      this.tx = p.x0 + (p.x1 - p.x0) * e; this.ty = p.y0 + (p.y1 - p.y0) * e;
+      this.clampView();
+      if (u >= 1) this.pan = null;
     }
     if (this.inertia) {
       const f = this.inertia;

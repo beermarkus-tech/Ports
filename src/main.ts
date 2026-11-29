@@ -1042,6 +1042,8 @@ class App {
     this.view = atSea(this.ship()) ? 'map' : 'port';
     if (tab) this.tab = tab;
     this.render();
+    // Turn the globe (or pan the map) to her: the markers are up to date after render.
+    this.map.showShip(id);
   }
 
   /** Ready in port with a remembered destination ("Go via")? Then that's the destination to plan for. */
