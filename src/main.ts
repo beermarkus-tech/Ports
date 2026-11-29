@@ -1433,8 +1433,29 @@ class App {
       </button>`;
     }).join('');
     // The selected ship's hold, victuals and condition are at the top of the Orders tab.
-    $('#ship-strip').innerHTML = `<div class="fleet">${chips}</div>`;
+    // The strip scrolls sideways: keep its element (and so where it is scrolled to), change only
+    // what changed, and leave it alone while a finger or its momentum is moving it.
+    const strip = $('#ship-strip');
+    let row = strip.querySelector<HTMLElement>('.fleet');
+    if (!row) {
+      strip.innerHTML = '<div class="fleet"></div>';
+      row = strip.querySelector<HTMLElement>('.fleet')!;
+      let rest = 0;
+      const busy = () => {
+        this.stripBusyUntil = performance.now() + 700;
+        clearTimeout(rest);
+        rest = window.setTimeout(() => this.renderFleet(), 750);      // brought up to date once it rests
+      };
+      row.addEventListener('scroll', busy, { passive: true });
+      row.addEventListener('touchstart', busy, { passive: true });
+      row.addEventListener('touchmove', busy, { passive: true });
+      row.addEventListener('touchend', busy, { passive: true });
+    }
+    if (performance.now() < this.stripBusyUntil) return;
+    if (row.dataset.html !== chips) { row.innerHTML = chips; row.dataset.html = chips; }
   }
+  /** Until when the ship strip is being scrolled (it isn't redrawn meanwhile). */
+  private stripBusyUntil = 0;
 
   private renderShips(): void {
     const g = this.g;

@@ -1146,3 +1146,13 @@ details.fold[open] > summary::before { content: '▾ '; }
    own overscroll from passing to the page. */
 html, body { overscroll-behavior: none; }
 .panel-body, .modal, .modal-body { overscroll-behavior: contain; }
+
+/* Map sits where "Port view" and "Watch her sail" sit on the map: top left, one thumb to switch.
+   In the harbour view the inset map moves down below it. */
+.port-scene .ps-back { z-index: 5; }
+.port-scene .ps-mini { top: 52px; }
+.map-wrap.has-news .port-scene .ps-mini { top: 90px; }
+@media (max-width: 760px) {
+  .port-scene .ps-mini { top: 46px; }
+  .map-wrap.has-news .port-scene .ps-mini { top: 80px; }
+}

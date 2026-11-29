@@ -40,7 +40,7 @@ export class PassageScene {
     this.el.innerHTML = `
       <canvas aria-label="Your ship at sea"></canvas>
       <div class="ps-hud"></div>
-      <div class="ps-tools"><button class="ps-btn" data-pa="map" title="Back to the world map">Map</button></div>`;
+      <button class="port-open ps-back" data-pa="map" title="Back to the world map">🗺 Map</button>`;
     container.appendChild(this.el);
     this.canvas = this.el.querySelector('canvas')!;
     this.ctx = this.canvas.getContext('2d')!;

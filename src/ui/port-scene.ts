@@ -171,8 +171,8 @@ export class PortScene {
       <div class="ps-tools">
         <button class="ps-btn" data-ps="ambient" title="The harbour's own sound, on or off" hidden></button>
         <button class="ps-btn" data-ps="zoom" title="Zoom to the ship">Zoom</button>
-        <button class="ps-btn" data-ps="map" title="Back to the world map">Map</button>
-      </div>`;
+      </div>
+      <button class="port-open ps-back" data-ps="map" title="Back to the world map">🗺 Map</button>`;
     container.appendChild(this.el);
     this.canvas = this.el.querySelector('canvas')!;
     this.ctx = this.canvas.getContext('2d')!;
