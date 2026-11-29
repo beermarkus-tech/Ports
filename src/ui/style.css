@@ -1126,3 +1126,17 @@ details.fold[open] > summary::before { content: '▾ '; }
 .dest-s:active, .dest:active { transform: scale(0.99); }
 .dest-s.selected, .dest.selected { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface-2)); }
 .dest-s:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* World news: laid over the top of the map, so the map keeps its size when news comes and goes. */
+.map-wrap { position: relative; }
+.map-wrap > .news-ticker {
+  position: absolute; z-index: 7; top: 18px; left: 18px; right: 18px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(4px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.map-wrap > .news-ticker.open { max-height: 60%; overflow: auto; }
+.map-wrap.has-news .port-open, .map-wrap.has-news .ps-tools, .map-wrap.has-news .ps-mini { top: 48px; }
+@media (max-width: 760px) {
+  .map-wrap > .news-ticker { top: 12px; left: 12px; right: 12px; }
+  .map-wrap.has-news .port-open, .map-wrap.has-news .ps-tools, .map-wrap.has-news .ps-mini { top: 44px; }
+}

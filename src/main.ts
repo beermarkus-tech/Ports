@@ -2371,6 +2371,8 @@ class App {
       ? `<ul>${active.map((e) => `<li>${item(e)}</li>`).join('')}</ul>`
       : `<div class="nt-one">${item(active[i])}${active.length > 1 ? `<span class="nt-count">${i + 1}/${active.length}</span>` : ''}</div>`;
     el.hidden = !active.length;
+    // Laid over the map (it never shrinks it): the map's top-corner buttons move down a line.
+    el.parentElement?.classList.toggle('has-news', !!active.length);
     el.classList.toggle('open', this.tickerOpen);
     if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
   }

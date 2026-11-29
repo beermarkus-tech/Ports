@@ -1,7 +1,7 @@
 # Here Be Dragons: handover and progress log
 
 The single document to read before continuing work, in any chat or account.
-Last updated at **build 112** (29 Nov 2026). Keep this file current: add to the
+Last updated at **build 113** (29 Nov 2026). Keep this file current: add to the
 build log and move items in "Now and next" as work lands.
 
 ## 0. Now and next (read this first)
@@ -129,7 +129,7 @@ on the North Sea–Indies lane still lose (too little freight to fill 800–1,10
    family house over generations.
 
 **Open offers (don't build without a yes):** the creditors' settlement (above); own-account
-trade for ★★★ captains; a new app icon; a shorter home-screen name; named people and letters at
+trade for ★★★ captains; a shorter home-screen name; named people and letters at
 the settlement; a year's chronicle; an ageing chart with sea monsters.
 
 **Owner's standing preferences (this chat):** no toasts in the way (they now sit at the top and
@@ -667,6 +667,7 @@ Check `vite-plugin-pwa` precache size limits after adding it.
 | 110 | Where to: every port is a button (card, border, › chevron, accent when tapped), in the short list and in Any other port |
 | 111 | Full screen always, no ⛶ button (owner's wish): the installed app opens full screen (manifest); in a tab or an older install the first tap turns it on and the next tap after leaving brings it back |
 | 112 | Tapping a ship (bottom strip or Fleet) turns the globe to face her, or pans the flat map to centre her at the same zoom (map-gl showShip/showPoint; a touch stops the pan) |
+| 113 | New app icon for Here Be Dragons (a brass sea serpent rising from the waves on a chart, with a compass star; public/icons, drawn in SVG and rendered to PNG with Playwright); the old ship icon kept in docs/icons-deadweight/. World news laid over the top of the map (it no longer shrinks it); the map's top-corner buttons and the inset map move down a line while news shows (.map-wrap.has-news) |
 
 ## 10. Proposals and artifacts (claude.ai, owner's account)
 
