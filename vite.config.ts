@@ -67,7 +67,12 @@ export default defineConfig({
       },
       workbox: {
         // Precache everything so the game is fully playable offline.
-        globPatterns: ['**/*.{js,css,html,svg,png,json,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,json,webmanifest,woff2}'],
+        // Take over at once: the open game runs from the offline copy right after it is installed
+        // or updated (without these it waited until the app was fully closed, which on Android
+        // can be never, so reopening it offline failed).
+        clientsClaim: true,
+        skipWaiting: true,
         // Never cache the version file: the update check must always reach the server.
         globIgnores: ['version.json'],
         navigateFallback: 'index.html',

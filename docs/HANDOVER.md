@@ -1,7 +1,7 @@
 # Here Be Dragons: handover and progress log
 
 The single document to read before continuing work, in any chat or account.
-Last updated at **build 119** (29 Nov 2026). Keep this file current: add to the
+Last updated at **build 120** (30 Nov 2026). Keep this file current: add to the
 build log and move items in "Now and next" as work lands.
 
 ## 0. Now and next (read this first)
@@ -171,6 +171,7 @@ as an installable offline PWA (Vite + TypeScript, no framework).
 - **Before pushing to main, fetch it**: another chat may have pushed (cloud saves came that
   way). If main has commits you lack, merge (`git merge origin/main`), resolve, test, then push.
   Never force-push main.
+- The game must work **offline** (installed PWA): keep everything it needs inside the app (no CDN fonts or scripts), and keep workbox clientsClaim/skipWaiting on.
 - Keep the in-app **reload button** and the **build number**. No "skip to next
   arrival" button. The clock **pauses whenever a ship needs a decision**, and
   restarts by itself after dry dock / waiting / laying up.
@@ -674,6 +675,7 @@ Check `vite-plugin-pwa` precache size limits after adding it.
 | 117 | App icon: the owner's pick, a red wax seal with a large dragon's head in relief (public/icons/icon.svg = docs/icon-proposals/d2-seal.svg). Map button top left in the harbour view and at sea (where Port view / Watch her sail sit: one thumb to switch); the inset map moves below it. The ship strip keeps its scroll: its element is kept, redrawn only when changed and never while it is being scrolled (stripBusyUntil) |
 | 118 | The seal's head redrawn as a proper dragon (the owner found it fish-like): long snout and hooked nose, open jaw with fangs, brow, swept-back horns, a spiky mane down an arched neck, a whisker (docs/icon-proposals/d3-seal.svg) |
 | 119 | The seal on the icon 10% smaller on its beige paper (docs/icon-proposals/d4-seal.svg = public/icons/icon.svg); the owner is happy with it |
+| 120 | Offline fixed: the service worker now takes control at once (workbox clientsClaim + skipWaiting; before, an installed or updated worker never controlled the running app, so reopening it offline on Android failed). Fonts kept with the app (public/fonts, latin + latin-ext woff2, precached) instead of Google Fonts, so a start never waits on a weak network. Cloud sync skips while offline and runs when the network returns. Verified: offline reload and a fresh offline start of a 1650 game with its fonts |
 
 ## 10. Proposals and artifacts (claude.ai, owner's account)
 

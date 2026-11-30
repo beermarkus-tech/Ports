@@ -283,6 +283,8 @@ class App {
     if (opts.showStart && listSlots().length > 1 && $('#modal').hidden) this.showGames();
     // Cloud saves: check the cloud for newer saves now, then keep it up to date while playing.
     setTimeout(() => void this.cloudSync('launch'), 400);
+    // Back online after playing without a network: bring the cloud up to date.
+    window.addEventListener('online', () => void this.cloudSync('launch'));
     setInterval(() => {
       const cfg = loadConfig();
       if (!cfg || document.visibilityState !== 'visible') return;
@@ -316,6 +318,11 @@ class App {
   private async cloudSync(reason: 'launch' | 'timer' | 'hidden' | 'manual'): Promise<void> {
     const cfg = loadConfig();
     if (!cfg || this.syncing || reloading) return;
+    // No network: the game plays on and saves on the device; the cloud catches up once it's back.
+    if (!navigator.onLine) {
+      if (reason === 'manual') this.toast('No network just now: your games are saved on this device and go to the cloud once it\'s back.', 'bad');
+      return;
+    }
     this.syncing = true;
     try {
       saveGame(this.g);
