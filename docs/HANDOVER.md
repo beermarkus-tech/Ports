@@ -6,7 +6,7 @@ build log and move items in "Now and next" as work lands.
 
 ## 0. Now and next (read this first)
 
-**State at build 105.** Live at https://beermarkus-tech.github.io/Ports/. 151 tests pass
+**State at build 121** (builds 106–120 by the chat on `ccr-e09247f0-shm8l1`, see SOLVED and Latest below and section 9; 121 by the chat on `ccr-bfa84763-vakviw`: the map taller on a phone in landscape). Live at https://beermarkus-tech.github.io/Ports/. 151 tests pass
 (`npm test`). Working branch of the last chat: `ccr-bfa84763-vakviw`, everything merged into
 `main` (main deploys). The owner plays the 1650 game, mostly the Chinese house (house
 "Harbour & Sons", settlement at Tamsui), on an Android tablet/phone, at 4× speed.
@@ -676,6 +676,7 @@ Check `vite-plugin-pwa` precache size limits after adding it.
 | 118 | The seal's head redrawn as a proper dragon (the owner found it fish-like): long snout and hooked nose, open jaw with fangs, brow, swept-back horns, a spiky mane down an arched neck, a whisker (docs/icon-proposals/d3-seal.svg) |
 | 119 | The seal on the icon 10% smaller on its beige paper (docs/icon-proposals/d4-seal.svg = public/icons/icon.svg); the owner is happy with it |
 | 120 | Offline fixed: the service worker now takes control at once (workbox clientsClaim + skipWaiting; before, an installed or updated worker never controlled the running app, so reopening it offline on Android failed). Fonts kept with the app (public/fonts, latin + latin-ext woff2, precached) instead of Google Fonts, so a start never waits on a weak network. Cloud sync skips while offline and runs when the network returns. Verified: offline reload and a fresh offline start of a 1650 game with its fonts |
+| 121 | Phone in landscape (orientation landscape, height ≤ 520 px): map and panel side by side (panel 300–340 px), a slim one-row header (no labels, guide bar or clock state), slim ship buttons without pictures, small map zoom buttons; the map fills the height (Pixel 7 landscape: 164 → 301 px tall). Portrait and desktop unchanged |
 
 ## 10. Proposals and artifacts (claude.ai, owner's account)
 
