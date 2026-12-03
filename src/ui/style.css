@@ -1189,3 +1189,25 @@ html, body { overscroll-behavior: none; }
   .map-zoom button { min-width: 30px; height: 26px; padding: 0 6px; font-size: 13px; }
   .map-zoom button[data-z="world"], .map-zoom button[data-z="globe"] { font-size: 11px; }
 }
+
+/* Phone in landscape, round two (build 122): the map takes the whole left column from top to
+   bottom; the header moves into the right column above the panel, in two compact rows; the ship
+   buttons are single lines under the map. */
+@media (orientation: landscape) and (max-height: 520px) {
+  body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 38vw, 340px); grid-template-rows: auto minmax(0, 1fr); }
+  .layout { display: contents; }
+  .map-wrap { grid-column: 1; grid-row: 1 / span 2; min-height: 0; }
+  .topbar { grid-column: 2; grid-row: 1; flex-wrap: wrap; gap: 4px 8px; justify-content: space-between;
+    padding: max(4px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 4px 8px;
+    border-left: 1px solid var(--line); }
+  .panel { grid-column: 2; grid-row: 2; min-height: 0; }
+  /* The header's name gives way; its build number stays. */
+  .brand { font-size: 0; order: 9; }
+  .brand .build { font-size: 10px; }
+  .money { margin-left: 0; }
+  /* Single-line ship buttons. */
+  .ship-chip { flex-direction: row; align-items: center; gap: 6px; flex-basis: auto; width: auto; max-width: 240px; padding: 3px 8px; }
+  .sc-name { flex: none; }
+  .sc-status { min-width: 0; }
+  .sc-bar { display: none; }
+}
