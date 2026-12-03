@@ -6,7 +6,7 @@ build log and move items in "Now and next" as work lands.
 
 ## 0. Now and next (read this first)
 
-**State at build 123** (builds 106–120 by the chat on `ccr-e09247f0-shm8l1`, see SOLVED and Latest below and section 9; 121–123 by the chat on `ccr-bfa84763-vakviw`: 121–122 undone in 123, which makes the map taller on a phone held upright only). Live at https://beermarkus-tech.github.io/Ports/. 151 tests pass
+**State at build 124** (builds 106–120 by the chat on `ccr-e09247f0-shm8l1`, see SOLVED and Latest below and section 9; 121–124 by the chat on `ccr-bfa84763-vakviw`: a taller map on phones only, upright and sideways; tablets untouched). Live at https://beermarkus-tech.github.io/Ports/. 151 tests pass
 (`npm test`). Working branch of the last chat: `ccr-bfa84763-vakviw`, everything merged into
 `main` (main deploys). The owner plays the 1650 game, mostly the Chinese house (house
 "Harbour & Sons", settlement at Tamsui), on an Android tablet/phone, at 4× speed.
@@ -679,6 +679,7 @@ Check `vite-plugin-pwa` precache size limits after adding it.
 | 121 | Phone in landscape (orientation landscape, height ≤ 520 px): map and panel side by side (panel 300–340 px), a slim one-row header (no labels, guide bar or clock state), slim ship buttons without pictures, small map zoom buttons; the map fills the height (Pixel 7 landscape: 164 → 301 px tall). Portrait and desktop unchanged |
 | 122 | Phone in landscape, more map: the page becomes a two-column grid (body grid, .layout display: contents): the map takes the whole left column top to bottom; the header moves into the right column above the panel, in two compact rows (date, speed, cash; menu buttons and the build number); ship buttons are single lines. Pixel 7 landscape: map 164 → 361 px tall |
 | 123 | Builds 121–122 undone (the owner meant the map's flat shape on a phone held upright, not the phone turned sideways, and the landscape layout touched the tablet): the stylesheet is back to build 120. Instead, phones held upright only (max-width 600 px, portrait): `.map-stack` height 52svh instead of the 1000:470 shape (Pixel 7: 396 × 186 → 396 × 476); the map fills it and starts zoomed to fill. Tablets and wider screens unchanged |
+| 124 | More map on phones only, both ways round (the owner saw no change in 123): upright phones (max-width 540 px, portrait) map 60svh high (412 × 915: 396 × 549); a phone turned sideways (landscape, max-height 500 px) gets the build 122 layout back (map the whole left column, header in two rows above the panel, single-line ship buttons; 915 × 412: map 563 × 361). Checked unchanged: tablet 1280 × 800, 800 × 1280 and a 7″ tablet 600 × 960 |
 
 ## 10. Proposals and artifacts (claude.ai, owner's account)
 
